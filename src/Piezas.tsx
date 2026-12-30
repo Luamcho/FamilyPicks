@@ -1,16 +1,22 @@
 import type { ReactNode } from "react";
 import { deAmericana, sinMargen } from "./calculo";
-import { Casilla, Reparto, pct } from "./comunes";
+import { Casilla } from "./comunes";
 import type { Deporte, Partido } from "./tipos";
 
-const TRAZOS: Record<Deporte, ReactNode> = {
+const TRAZOS = {
   futbol: <><circle cx="12" cy="12" r="9" /><path d="m12 8 3.8 2.8-1.4 4.4H9.6l-1.4-4.4zM12 8V3.2M15.8 10.8l4.6-1.4M14.4 15.2l2.7 3.9M9.6 15.2l-2.7 3.9M8.2 10.8 3.6 9.4" /></>,
   nfl: <><path d="M3.5 20.5C2 12 5 4 20.5 3.5 22 12 19 20 3.5 20.5z" /><path d="m8.5 15.5 7-7M10 11.5l2.5 2.5M12 9.5l2.5 2.5" /></>,
   nba: <><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18M5.6 5.6c3.6 3.6 3.6 9.2 0 12.8M18.4 5.6c-3.6 3.6-3.6 9.2 0 12.8" /></>,
   hockey: <><path d="M6 3.5 13 17c.5 1 1.3 1.5 2.4 1.5H20a1.5 1.5 0 0 0 1.5-1.5v0a1.5 1.5 0 0 0-1.5-1.5h-4" /><ellipse cx="6" cy="17" rx="3.5" ry="1.5" /><path d="M2.5 17v2c0 .8 1.6 1.5 3.5 1.5s3.5-.7 3.5-1.5v-2" /></>,
+  beisbol: <><circle cx="12" cy="12" r="9" /><path d="M6 5.3c2.7 4 2.7 9.4 0 13.4M18 5.3c-2.7 4-2.7 9.4 0 13.4M9.6 9.6l-2 .5M9.6 14.4l-2-.5M14.4 9.6l2 .5M14.4 14.4l2-.5" /></>,
+  criquet: <><path d="m13.5 6.5 4 4L8 20a2.6 2.6 0 0 1-3.7 0l-.3-.3A2.6 2.6 0 0 1 4 16zM15.5 8.5 20.5 3.5" /><circle cx="18" cy="17.5" r="2.5" /></>,
+  picks: <path d="M4 6.5 6 8.5 9.5 5M4 16l2 2 3.5-3.5M13 7h7.5M13 16.5h7.5" />,
+  resultados: <path d="M4 20.5h16.5M7 17v-5M12 17V5M17 17V9" />,
+  ayuda: <><circle cx="12" cy="12" r="9" /><path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.7c-.8.4-1.3 1-1.3 1.9M12 17v.1" /></>,
+  cerrar: <path d="m6 6 12 12M18 6 6 18" />,
 };
 export const DEPORTES: [Deporte, string][] = [["futbol", "Fútbol"], ["nfl", "NFL"], ["nba", "NBA"], ["hockey", "Hockey"]];
-export const Icono = ({ de }: { de: Deporte }) => <svg className="icono" viewBox="0 0 24 24" aria-hidden>{TRAZOS[de]}</svg>;
+export const Icono = ({ de }: { de: keyof typeof TRAZOS }) => <svg className="icono" viewBox="0 0 24 24" aria-hidden>{TRAZOS[de]}</svg>;
 
 /** Grupo de botones donde solo hay uno activo. */
 export function Segmentos<V extends string>({ nombre, opciones, valor, elegir, clase = "segmentos" }: { nombre: string; opciones: [V, ReactNode][]; valor: V; elegir: (v: V) => void; clase?: string }) {
@@ -23,23 +29,34 @@ export function Veinte({ p }: { p: number }) {
   return <span className="veinte" aria-hidden>{Array.from({ length: 20 }, (_, i) => <i key={i} className={i < aciertos ? "si" : undefined} />)}</span>;
 }
 
-/** Lista de partidos con dos resultados posibles: cuota justa de cada equipo y lo que dice el mercado. */
-export function Partidos({ lista, fuente, casa, detalle }: { lista: Partido[]; fuente: string; casa?: string; detalle?: (p: Partido) => string }) {
-  return <>{lista.map((p) => {
-    const [local, visitante] = p.nombres;
+/** Agrupa por día una lista ya ordenada por fecha. */
+export function PorDias<T extends { id: string; fecha: string }>({ lista, children }: { lista: T[]; children: (x: T) => ReactNode }) {
+  const dias = new Map<string, T[]>();
+  for (const x of lista) {
+    const d = new Date(x.fecha).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+    dias.set(d, [...(dias.get(d) ?? []), x]);
+  }
+  return <>{[...dias].map(([d, xs]) => <div key={d} className="dia"><h2>{d}</h2><div className="partidos">{xs.map(children)}</div></div>)}</>;
+}
+
+export function Fila({ fecha, detalle, tres, children }: { fecha: string; detalle?: string; tres?: boolean; children: ReactNode }) {
+  return (
+    <article className="partido">
+      <p className="hora"><strong>{new Date(fecha).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</strong>{detalle && <span>{detalle}</span>}</p>
+      <div className={tres ? "casillas tres" : "casillas"}>{children}</div>
+    </article>
+  );
+}
+
+/** Partidos con dos resultados posibles: cuota justa de cada equipo y lo que dice el mercado. */
+export function Partidos<P extends Partido>({ lista, fuente, casa, detalle }: { lista: P[]; fuente: string; casa?: string; detalle?: (p: P) => string }) {
+  return <PorDias lista={lista}>{(p) => {
     const c = p.mercado?.map(deAmericana), m = c && sinMargen(c);
-    const base = { partido: `${visitante} en casa de ${local}`, fuente, casa: p.casa ?? casa };
+    const base = { partido: `${p.nombres[1]} en casa de ${p.nombres[0]}`, fuente, casa: p.casa ?? casa };
     return (
-      <article key={p.id} className="partido">
-        <div className="equipos"><strong>{local}</strong><strong>{visitante}</strong>
-          <span>{new Date(p.fecha).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}{detalle?.(p)}</span></div>
-        <div className="casillas dos">
-          <Casilla {...base} id={`${p.id}-1`} signo={p.local} seleccion={`Gana ${local}`} p={p.p[0]} cuota={c?.[0]} />
-          <Casilla {...base} id={`${p.id}-2`} signo={p.visitante} seleccion={`Gana ${visitante}`} p={p.p[1]} cuota={c?.[1]} />
-          <Reparto p={p.p} />
-          {m && <p className="mercado"><span>Mercado {pct(m[0])}</span><span>Mercado {pct(m[1])}</span></p>}
-        </div>
-      </article>
+      <Fila key={p.id} fecha={p.fecha} detalle={detalle?.(p)}>
+        {p.nombres.map((n, i) => <Casilla key={i} {...base} id={`${p.id}-${i + 1}`} signo={n} seleccion={`Gana ${n}`} p={p.p[i]} cuota={c?.[i]} mercado={m?.[i]} />)}
+      </Fila>
     );
-  })}</>;
+  }}</PorDias>;
 }

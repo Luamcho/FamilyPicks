@@ -23,6 +23,8 @@ a `master`, con lo que Vercel publica la web en https://family-picks-roan.vercel
 Antes de tocar el proyecto en tu PC, haz `git pull`. Si una fuente falla, la tarea
 queda en rojo en la pestaña Actions.
 
+La web tiene cuatro secciones: **Picks** (`/`), **Deportes** (`/futbol`, `/nba/equipos`…; cada deporte y sus vistas se definen en `src/paginas/Deporte.tsx`), **Resultados** (`/resultados`, los últimos 12 meses contra ESPN) y **Cómo funciona**.
+
 | Sección | Fuente | Qué es |
 |---|---|---|
 | Picks (portada) | Club Elo, nfelo y las estimaciones propias de NBA y hockey | Lo que llega al 65 % o más. `public/data/picks.json` guarda también el historial de aciertos y fallos: no lo borres |

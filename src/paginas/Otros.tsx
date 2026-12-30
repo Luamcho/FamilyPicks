@@ -5,11 +5,10 @@ import { Enfrentar } from "./Enfrentar";
 
 export function PaginaBeisbol() {
   const { datos, error } = useDatos<Beisbol>("beisbol");
-  if (!datos) return <><h1>Béisbol</h1><Espera error={error} /></>;
+  if (!datos) return <Espera error={error} />;
   return (
-    <>
-      <h1>MLB: quién mereció más de lo que logró</h1>
-      <p className="entrada">El xwOBA mide la calidad del contacto, sin la suerte. Si está por encima del wOBA real, el equipo mereció mejores resultados. Datos de {datos.temporada}.</p>
+    <section aria-label="Equipos">
+      <p className="entrada">Quién mereció más de lo que logró en {datos.temporada}. El xwOBA mide la calidad del contacto, sin la suerte: si está por encima del wOBA real, el equipo mereció mejores resultados.</p>
       <Tabla nombre="Equipos de la MLB" filas={datos.equipos} orden="dif" columnas={[
         { clave: "equipo", titulo: "Equipo" },
         { clave: "dif", titulo: "Diferencia de xwOBA", ver: (e) => signo(e.dif, 3) },
@@ -19,30 +18,31 @@ export function PaginaBeisbol() {
         { clave: "wobaC", titulo: "wOBA permitido", ver: (e) => num(e.wobaC, 3), menorPrimero: true },
       ]} />
       <Origen nombre="Baseball Savant" url="https://baseballsavant.mlb.com" actualizado={datos.actualizado} />
-    </>
+    </section>
   );
 }
 
-export function PaginaCriquet() {
+export function PaginaCriquet({ vista }: { vista: string }) {
   const { datos, error } = useDatos<Criquet>("criquet");
-  if (!datos) return <><h1>Críquet</h1><Espera error={error} /></>;
+  if (!datos) return <Espera error={error} />;
+  const hasta = new Date(`${datos.hasta}T12:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
   return (
-    <>
-      <h1>Críquet T20: enfrenta a dos selecciones</h1>
-      <p className="entrada">Ranking Elo propio, calculado con {num(datos.partidos)} partidos masculinos de Cricsheet hasta el {new Date(`${datos.hasta}T12:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}. No cuenta el campo ni las alineaciones.</p>
-      <Enfrentar neutral equipos={datos.equipos} fuente="Elo propio con datos de Cricsheet" calcular={(a, b) => ({
-        p: elo(a.elo, b.elo), detalle: `Entre estas selecciones, el favorito de este Elo ganó el ${num(datos.acierto, 1)} % de ${num(datos.medidos)} partidos.`,
-      })} />
-      <section>
-        <h2>Selecciones principales</h2>
+    <section aria-label={vista === "ranking" ? "Ranking de selecciones" : "Comparar selecciones"}>
+      {vista === "ranking" ? <>
+        <p className="entrada">Ranking Elo propio, calculado con {num(datos.partidos)} partidos masculinos hasta el {hasta}.</p>
         <Tabla nombre="Selecciones de críquet" filas={datos.equipos} orden="elo" columnas={[
           { clave: "equipo", titulo: "Selección" }, { clave: "elo", titulo: "Elo" },
           { clave: "pj", titulo: "Partidos" }, { clave: "victorias", titulo: "Victorias", ver: (e) => `${e.victorias} %` },
         ]} />
-        <Origen nombre="Cricsheet" url="https://cricsheet.org" actualizado={datos.actualizado}>
-          Licencia <a href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noreferrer">ODC-By</a>.
-        </Origen>
-      </section>
-    </>
+      </> : <>
+        <p className="entrada">Elige dos selecciones para ver la cuota justa. No cuenta el campo ni las alineaciones.</p>
+        <Enfrentar neutral equipos={datos.equipos} fuente="Elo propio con datos de Cricsheet" calcular={(a, b) => ({
+          p: elo(a.elo, b.elo), detalle: `Entre estas selecciones, el favorito de este Elo ganó el ${num(datos.acierto, 1)} % de ${num(datos.medidos)} partidos.`,
+        })} />
+      </>}
+      <Origen nombre="Cricsheet" url="https://cricsheet.org" actualizado={datos.actualizado}>
+        Licencia <a href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noreferrer">ODC-By</a>.
+      </Origen>
+    </section>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Casilla, Reparto, useBoleto } from "../comunes";
+import { Casilla, useBoleto } from "../comunes";
 
 /** Elige dos equipos y muestra la cuota justa de cada uno. */
 export function Enfrentar<T extends { equipo: string }>({ equipos, calcular, fuente, neutral }: {
@@ -20,10 +20,9 @@ export function Enfrentar<T extends { equipo: string }>({ equipos, calcular, fue
       <div className="filtros">{elegir(neutral ? "Primer equipo" : "En casa", a, setA)}{elegir(neutral ? "Segundo equipo" : "Visitante", b, setB)}</div>
       {!r ? <p className="aviso">Elige dos equipos distintos.</p> : (
         <>
-          <div className="casillas dos">
+          <div className="casillas">
             <Casilla {...base} id={`${a}-${b}-1`} signo={a} seleccion={`Gana ${a}`} p={r.p} />
             <Casilla {...base} id={`${a}-${b}-2`} signo={b} seleccion={`Gana ${b}`} p={1 - r.p} />
-            <Reparto p={[r.p, 1 - r.p]} />
           </div>
           <p className="nota">{r.detalle}</p>
         </>

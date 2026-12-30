@@ -23,7 +23,8 @@ export function useDatos<T>(archivo: string): { datos: T | null; error: boolean 
 }
 
 export function Espera({ error }: { error: boolean }) {
-  return <p className="aviso" role="status">{error ? "No hay datos guardados de esta fuente. Ejecuta «npm run datos» en la carpeta del proyecto y recarga la página." : "Cargando datos…"}</p>;
+  if (error) return <div className="aviso" role="status"><p>No se han podido cargar los datos. Comprueba tu conexión y vuelve a intentarlo.</p><button type="button" className="secundario" onClick={() => window.location.reload()}>Volver a intentar</button></div>;
+  return <div className="espera" role="status"><span className="oculto">Cargando datos…</span>{Array.from({ length: 5 }, (_, i) => <i key={i} />)}</div>;
 }
 
 export function Origen({ nombre, url, actualizado, children }: { nombre: string; url: string; actualizado: string; children?: ReactNode }) {
@@ -32,32 +33,28 @@ export function Origen({ nombre, url, actualizado, children }: { nombre: string;
   return (
     <p className="origen">
       Datos de <a href={url} target="_blank" rel="noreferrer">{nombre}</a>, descargados el {cuando}.{" "}
-      {horas > 36 && <strong>Tienen más de un día: ejecuta «npm run datos» para renovarlos. </strong>}
+      {horas > 36 && <strong>Tienen más de un día. </strong>}
       {children}
     </p>
   );
 }
 
-/** Una casilla de la quiniela: cuota justa y probabilidad. Al marcarla pasa al boleto. */
-export function Casilla({ accion, ...m }: Marca & { accion?: boolean }) {
+/** Un resultado posible: quién gana, su cuota justa y su probabilidad. Al marcarla pasa a la calculadora. */
+export function Casilla({ mercado, ...m }: Marca & { mercado?: number }) {
   const { marca, marcar, formato } = useBoleto();
   const activa = marca?.id === m.id;
   return (
     <button type="button" className="casilla" aria-pressed={activa} onClick={() => marcar(activa ? null : m)}
-      aria-label={`${m.seleccion}: cuota justa ${verCuota(justa(m.p), formato)}, probabilidad ${pct(m.p)}`}>
+      aria-label={`${m.signo}: cuota justa ${verCuota(justa(m.p), formato)}, probabilidad ${pct(m.p)}${mercado ? `, el mercado dice ${pct(mercado)}` : ""}`}>
       <span className="signo">{m.signo}</span>
       <span className="cuota">{verCuota(justa(m.p), formato)}</span>
-      <span className="prob">{accion ? (activa ? "En tu boleto" : "Llevar al boleto") : pct(m.p)}</span>
+      <span className="prob">{pct(m.p)}{mercado != null && <em>mercado {pct(mercado)}</em>}</span>
+      <i className="nivel" style={{ width: `${m.p * 100}%` }} />
     </button>
   );
 }
 
-export function Reparto({ p }: { p: number[] }) {
-  const clases = p.length === 3 ? ["uno", "equis", "dos"] : ["uno", "dos"];
-  return <div className="reparto" aria-hidden>{p.map((x, i) => <i key={i} className={clases[i]} style={{ flexGrow: x }} />)}</div>;
-}
-
-export const pct = (x: number, d = 0) => `${(x * 100).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d })} %`;
+export const pct = (x: number, d = 0) => `${(x * 100).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d })}\u00a0%`;
 export const num = (x: number | null, d = 0) => (x == null ? "–" : x.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d }));
 export const signo = (x: number | null, d = 1) => (x == null ? "–" : `${x > 0 ? "+" : ""}${num(x, d)}`);
 
