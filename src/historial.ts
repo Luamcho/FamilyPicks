@@ -13,6 +13,8 @@ export function terminados(datos: Pasados) {
   }).reverse();
 }
 export type Terminado = ReturnType<typeof terminados>[number];
+/** Del más antiguo al más nuevo. */
+export const porFecha = (a: Terminado, b: Terminado) => a.f.localeCompare(b.f);
 export const picksDe = (xs: Terminado[]) => xs.filter((x) => x.pf >= MINIMO);
 
 /** Previsto contra real de un grupo; saldo es la media por cada 100 apostados, solo donde hubo cuota. */

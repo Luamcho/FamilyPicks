@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { justa, valor, verCuota } from "../calculo";
 import { Espera, num, pct, useBoleto, useDatos } from "../comunes";
-import { picksDe, resumir, terminados } from "../historial";
+import { picksDe, porFecha, resumir, terminados } from "../historial";
 import { NFL } from "../nombres";
-import { DEPORTES, Icono, Segmentos, Veinte } from "../Piezas";
+import { Cabezal, DEPORTES, Icono, Luces, Segmentos, Veinte } from "../Piezas";
 import type { Deporte, Pasados, Pick, Picks } from "../tipos";
 
 const nombre = (k: Pick, e: string) => (k.deporte === "nfl" ? NFL[e] ?? e : e);
@@ -32,8 +32,8 @@ export function PaginaPicks() {
   const [tipo, setTipo] = useState<Tipo>("gana");
   const [dias, setDias] = useState("7");
   const [todos, setTodos] = useState(false);
-  const cabecera = <><h1>Los picks más probables</h1>
-    <p className="entrada">Del menos al más arriesgado. Ninguno es seguro: apuesta solo si tu casa paga más que la cuota mínima.</p></>;
+  const cabecera = <Cabezal><h1>Los picks más probables</h1>
+    <p className="entrada">Del menos al más arriesgado. Ninguno es seguro: apuesta solo si tu casa paga más que la cuota mínima.</p><Tablon /></Cabezal>;
   if (!datos) return <>{cabecera}<Espera error={error} /></>;
 
   const ahora = Date.now();
@@ -47,7 +47,6 @@ export function PaginaPicks() {
   return (
     <>
       {cabecera}
-      <Confianza />
       <Segmentos nombre="Deporte" clase="pestanas" valor={deporte}
         elegir={(d) => cambiar(() => { setDeporte(d); if (d !== "todos" && d !== "futbol") setTipo("gana"); })}
         opciones={[["todos", <>Todos <small>{enFecha.length}</small></>], ...DEPORTES.map(([d, t]): [Deporte, React.ReactNode] => [d, <>{t} <small>{cuenta(d)}</small></>])]} />
@@ -93,13 +92,16 @@ function Combinada({ juntos }: { juntos: number }) {
   return <p className="aviso">Cuidado con las combinadas: la probabilidad de acertar juntos los tres primeros baja al {pct(juntos)}. Para compensar, tendrían que pagarte más de {verCuota(justa(juntos), formato)}.</p>;
 }
 
-/** Una línea con el acierto real del último año; el detalle vive en Resultados. */
-function Confianza() {
+/** El acierto real del último año, luz a luz; el detalle vive en Resultados. */
+function Tablon() {
   const nfl = useDatos<Pasados>("pasados-nfl").datos, nba = useDatos<Pasados>("pasados-nba").datos, hockey = useDatos<Pasados>("pasados-hockey").datos;
-  const r = nfl && nba && hockey ? resumir("", [nfl, nba, hockey].flatMap((d) => picksDe(terminados(d)))) : null;
+  const xs = nfl && nba && hockey ? [nfl, nba, hockey].flatMap((d) => picksDe(terminados(d))).sort(porFecha) : [];
+  const r = resumir("", xs);
   return (
-    <p className="confianza"><Icono de="resultados" /><span>
-      {r && r.n > 0 && <>En los últimos 12 meses acertaron <strong>{num(r.aciertos)} de {num(r.n)}</strong> favoritos de NFL, NBA y hockey: un {pct(r.real, 1)}, cuando lo previsto era un {pct(r.previsto, 1)}. </>}
-      <Link to="/resultados">Ver resultados</Link></span></p>
+    <div className="tablon">
+      {r.n > 0 && <Luces aciertos={xs.map((x) => x.ok)} />}
+      <p>{r.n > 0 && <>Cada luz es un pick de NFL, NBA o hockey de los últimos 12 meses. <strong>{num(r.aciertos)} de {num(r.n)}</strong> encendidas: acertó un {pct(r.real, 1)} y lo previsto era un {pct(r.previsto, 1)}. </>}
+        <Link to="/resultados">Ver resultados</Link></p>
+    </div>
   );
 }

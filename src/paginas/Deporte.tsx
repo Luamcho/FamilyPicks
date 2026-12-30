@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { NavLink, Navigate, useParams } from "react-router-dom";
+import { Cabezal } from "../Piezas";
 import { Futbol } from "./Futbol";
 import { PaginaHockey } from "./Hockey";
 import { PaginaNba } from "./Nba";
@@ -28,8 +29,8 @@ export function PaginaDeporte() {
   if (!vistas.some(([v]) => v === vista)) return <Navigate to={`/${deporte}`} replace />;
   return (
     <>
-      <h1>{titulo}</h1>
-      {vistas.length > 1 && <nav className="pestanas vistas" aria-label={`Secciones de ${titulo}`}>{vistas.map(([v, t]) => <NavLink key={v} to={`/${deporte}${v && `/${v}`}`} end>{t}</NavLink>)}</nav>}
+      <Cabezal><h1>{titulo}</h1>
+      {vistas.length > 1 && <nav className="pestanas vistas" aria-label={`Secciones de ${titulo}`}>{vistas.map(([v, t]) => <NavLink key={v} to={`/${deporte}${v && `/${v}`}`} end>{t}</NavLink>)}</nav>}</Cabezal>
       <Pagina key={deporte} vista={vista} />
     </>
   );

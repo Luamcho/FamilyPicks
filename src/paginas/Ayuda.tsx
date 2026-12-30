@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Cabezal } from "../Piezas";
 
 const DENTRO = [
   ["Club Elo", "https://clubelo.com", "Fútbol: probabilidad de 1, X y 2, y ranking de clubes."],
@@ -26,8 +27,8 @@ const Lista = ({ f }: { f: string[][] }) => <ul className="fuentes">{f.map(([n, 
 export function Ayuda() {
   return (
     <>
-      <h1>Cómo funciona</h1>
-      <p className="entrada">Una apuesta solo compensa si te pagan más de lo que vale. Esta web te dice cuánto vale.</p>
+      <Cabezal><h1>Cómo funciona</h1>
+      <p className="entrada">Una apuesta solo compensa si te pagan más de lo que vale. Esta web te dice cuánto vale.</p></Cabezal>
       <ol className="pasos">
         <li><h2>Mira la probabilidad</h2><p>Sale de comparar la fuerza de los dos equipos. Un 80 % quiere decir que, de cada 10 partidos así, se ganan 8 y se pierden 2.</p></li>
         <li><h2>Mira la cuota mínima</h2><p>Es 1 dividido entre la probabilidad. Con un 80 % son 1,25: si te pagan justo eso, a la larga ni ganas ni pierdes.</p></li>

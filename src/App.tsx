@@ -3,7 +3,7 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-route
 import { Boleto } from "./Boleto";
 import { Contexto } from "./comunes";
 import type { Formato } from "./calculo";
-import { Icono } from "./Piezas";
+import { Icono, Logo } from "./Piezas";
 import type { Marca } from "./tipos";
 import { Ayuda } from "./paginas/Ayuda";
 import { PaginaDeporte, SECCIONES, conCalculadora, esDeporte, type Id } from "./paginas/Deporte";
@@ -28,7 +28,7 @@ export default function App() {
       <a href="#contenido" className="saltar">Ir al contenido</a>
       <header className="cabecera">
         <div>
-          <Link to="/" className="nombre"><svg viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="6" /><path d="m9 16.5 5 5L23.5 11" /></svg>FamilyPicks</Link>
+          <Link to="/" className="nombre"><Logo />FamilyPicks</Link>
           <nav className="principal" aria-label="Principal">
             <NavLink to="/" end><Icono de="picks" />Picks</NavLink>
             <Link to="/futbol" className={deporte ? "active" : undefined} aria-current={deporte ? "true" : undefined}><Icono de="futbol" />Deportes</Link>
@@ -57,6 +57,7 @@ export default function App() {
         {calculadora && <Boleto />}
       </div>
       <footer><div>
+        <p className="nombre"><Logo />FamilyPicks</p>
         <p><strong>Solo para mayores de edad.</strong> Son estimaciones, no garantías: las casas de apuestas ganan a la larga.</p>
         <p>Si el juego te preocupa, en EE. UU. puedes llamar gratis al <a href="tel:18004262537">1-800-GAMBLER</a>.</p>
       </div></footer>

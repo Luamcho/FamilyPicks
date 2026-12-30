@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { NavLink, Navigate, useParams } from "react-router-dom";
 import { Espera, num, pct, signo, useDatos } from "../comunes";
-import { MINIMO, UN_ANO, picksDe, resumir, terminados, type Resumen } from "../historial";
-import { DEPORTES, Icono, Segmentos } from "../Piezas";
+import { MINIMO, UN_ANO, picksDe, porFecha, resumir, terminados, type Resumen } from "../historial";
+import { Cabezal, DEPORTES, Icono, Luces, Segmentos } from "../Piezas";
 import type { Deporte, Pasados, Picks } from "../tipos";
 import { titulo } from "./Picks";
 
@@ -16,8 +16,8 @@ export function Resultados() {
   if (!(deporte in NOMBRE)) return <Navigate to="/resultados" replace />;
   return (
     <>
-      <h1>¿Se cumplen las probabilidades?</h1>
-      <p className="entrada">Lo que esta web habría dicho antes de cada partido, contra el resultado real de ESPN. Siempre los últimos 12 meses.</p>
+      <Cabezal><h1>¿Se cumplen las probabilidades?</h1>
+      <p className="entrada">Lo que esta web habría dicho antes de cada partido, contra el resultado real de ESPN. Siempre los últimos 12 meses.</p></Cabezal>
       <Generales />
       <section>
         <h2>Detalle por deporte</h2>
@@ -90,6 +90,8 @@ function UltimoAno({ deporte }: { deporte: ConAno }) {
   const lista = ver === "picks" ? picks : todos;
   return (
     <>
+      <figure className="tira"><Luces aciertos={[...picks].sort(porFecha).map((x) => x.ok)} />
+        <figcaption><i className="luz si" />Acertó <i className="luz" />Falló <span>Una luz por pick, del más antiguo al más nuevo.</span></figcaption></figure>
       <h3>Según lo favorito que era</h3>
       <Tabla filas={filas} clase="cumplen" nombre={`Acierto del último año, ${NOMBRE[deporte]}`} primera="Favorito con" />
       <p className="nota">Fíjate sobre todo en la última fila: con menos de 100 partidos, varios puntos de diferencia pueden ser pura suerte.{" "}

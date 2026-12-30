@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { deAmericana, sinMargen } from "./calculo";
 import { Casilla } from "./comunes";
 import type { Deporte, Partido } from "./tipos";
@@ -21,6 +21,26 @@ export const Icono = ({ de }: { de: keyof typeof TRAZOS }) => <svg className="ic
 /** Grupo de botones donde solo hay uno activo. */
 export function Segmentos<V extends string>({ nombre, opciones, valor, elegir, clase = "segmentos" }: { nombre: string; opciones: [V, ReactNode][]; valor: V; elegir: (v: V) => void; clase?: string }) {
   return <div className={clase} role="group" aria-label={nombre}>{opciones.map(([v, t]) => <button key={v} type="button" aria-pressed={valor === v} onClick={() => elegir(v)}>{t}</button>)}</div>;
+}
+
+/** La F de un marcador de luces: las apagadas también forman parte de la marca. */
+export const Logo = () => <svg className="logo" viewBox="0 0 17 28" aria-hidden>{["111", "100", "110", "100", "100"].flatMap((fila, y) => [...fila].map((c, x) => <circle key={`${x}${y}`} className={c === "1" ? "si" : undefined} cx={2.8 + x * 5.6} cy={2.8 + y * 5.6} r="2.45" />))}</svg>;
+
+/** Franja de color a todo el ancho con el título de la página. */
+export const Cabezal = ({ children }: { children: ReactNode }) => <div className="cabezal">{children}</div>;
+
+const MOVIL = "(max-width: 44rem)";
+const seguir = (f: () => void) => { const m = window.matchMedia(MOVIL); m.addEventListener("change", f); return () => m.removeEventListener("change", f); };
+/** Tablón: una luz por pick, del más antiguo (izquierda) al más nuevo. Encendida acertó, apagada falló. */
+export function Luces({ aciertos }: { aciertos: boolean[] }) {
+  const filas = useSyncExternalStore(seguir, () => window.matchMedia(MOVIL).matches) ? 14 : 8;
+  const columnas = Math.ceil(aciertos.length / filas), si = aciertos.filter(Boolean).length;
+  const trazo = (cual: boolean) => aciertos.map((a, i) => (a === cual ? `M${Math.floor(i / filas) + 0.5} ${(i % filas) + 0.5}h.001` : "")).join("");
+  return (
+    <svg className="luces" role="img" aria-label={`${si} aciertos y ${aciertos.length - si} fallos`} viewBox={`0 0 ${columnas} ${filas}`} style={{ maxWidth: `${columnas * 0.7}rem` }}>
+      <path className="apagadas" d={trazo(false)} /><path className="encendidas" d={trazo(true)} />
+    </svg>
+  );
 }
 
 /** Veinte partidos iguales a este: los llenos se aciertan, los vacíos se fallan. */

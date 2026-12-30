@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { justa, verCuota, type Formato } from "./calculo";
 import type { Marca } from "./tipos";
 
@@ -49,14 +49,18 @@ export function Casilla({ mercado, ...m }: Marca & { mercado?: number }) {
       <span className="signo">{m.signo}</span>
       <span className="cuota">{verCuota(justa(m.p), formato)}</span>
       <span className="prob">{pct(m.p)}{mercado != null && <em>mercado {pct(mercado)}</em>}</span>
-      <i className="nivel" style={{ width: `${m.p * 100}%` }} />
+      <i className="nivel" style={{ "--n": Math.round(m.p * 10) } as CSSProperties} />
     </button>
   );
 }
 
 export const pct = (x: number, d = 0) => `${(x * 100).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d })}\u00a0%`;
 export const num = (x: number | null, d = 0) => (x == null ? "–" : x.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d }));
-export const signo = (x: number | null, d = 1) => (x == null ? "–" : `${x > 0 ? "+" : ""}${num(x, d)}`);
+export const signo = (x: number | null, d = 1) => {
+  if (x == null) return "–";
+  const r = Number(x.toFixed(d)) || 0; // sin «+0,0» ni «-0,0»
+  return `${r > 0 ? "+" : ""}${num(r, d)}`;
+};
 
 export interface Columna<T> { clave: keyof T & string; titulo: string; ver?: (v: T) => ReactNode; menorPrimero?: boolean }
 export function Tabla<T extends object>({ filas, columnas, orden, nombre, limite, buscar }: { filas: T[]; columnas: Columna<T>[]; orden: keyof T & string; nombre: string; limite?: number; buscar?: string }) {
