@@ -18,6 +18,11 @@ npm run build    # datos + tsc + vite build -> dist/
 `public/data/*.json`. La web solo lee esos archivos: no hay servidor ni cuentas.
 Si una fuente falla, se conserva su último archivo bueno.
 
+`.github/workflows/datos.yml` lo ejecuta cada día a las 12:17 UTC y sube el resultado
+a `master`, con lo que Vercel publica la web en https://family-picks-roan.vercel.app.
+Antes de tocar el proyecto en tu PC, haz `git pull`. Si una fuente falla, la tarea
+queda en rojo en la pestaña Actions.
+
 | Sección | Fuente | Qué es |
 |---|---|---|
 | Fútbol | Club Elo | Probabilidad 1X2 y ranking, leídos de su página |

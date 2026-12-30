@@ -1,0 +1,41 @@
+# Descarga los datos cada día y los sube a master; Vercel publica la web al recibirlos.
+name: Actualizar datos
+
+on:
+  schedule:
+    - cron: "17 12 * * *" # 12:17 UTC, cuando MoneyPuck ya ha cargado la noche anterior
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: datos
+
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Si falla una fuente, se conserva su último archivo y las demás se publican igual.
+      - id: descarga
+        run: node scripts/actualizar-datos.mjs
+        continue-on-error: true
+      - name: Subir los datos nuevos
+        run: |
+          git add public/data
+          git diff --cached --quiet && { echo "Sin cambios"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Actualizar datos"
+          git pull --rebase origin master
+          git push
+      - name: Avisar si falló alguna fuente
+        if: steps.descarga.outcome == 'failure'
+        run: |
+          echo "::error::Alguna fuente no se pudo descargar; mira el paso de descarga."
+          exit 1
