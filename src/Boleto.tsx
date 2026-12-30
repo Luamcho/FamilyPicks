@@ -29,7 +29,7 @@ export function Boleto() {
       <label>Cuota de tu casa
         <input value={cuota} onChange={(e) => setCuota(e.target.value)} placeholder="2,10 o +110" aria-invalid={cuota !== "" && !c} />
       </label>
-      {marca?.cuota && <p className="nota">Cuota tomada de nflverse; comprueba la actual en tu casa.</p>}
+      {marca?.cuota && <p className="nota">Cuota de {marca.casa ?? "mercado"}; comprueba la actual en tu casa.</p>}
       <dl>
         <div><dt>Cuota justa</dt><dd>{pOk ? verCuota(justa(p), formato) : "–"}</dd></div>
         <div><dt>Acierto mínimo para no perder</dt><dd>{c ? pct(1 / c, 1) : "–"}</dd></div>

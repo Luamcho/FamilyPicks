@@ -10,7 +10,8 @@
     "prebuild": "npm run datos -- --si-viejo",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "pasados": "node scripts/pasados.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

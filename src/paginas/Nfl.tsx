@@ -1,36 +1,21 @@
-import { deAmericana, sinMargen } from "../calculo";
-import { Casilla, Espera, Origen, Reparto, Tabla, num, pct, signo, useDatos } from "../comunes";
+import { Espera, Origen, Tabla, num, signo, useDatos } from "../comunes";
+import { NFL } from "../nombres";
+import { Partidos } from "../Piezas";
 import type { Nfl } from "../tipos";
 
-const fecha = (d: string) => new Date(`${d}T12:00`).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
 
 export function PaginaNfl() {
   const { datos, error } = useDatos<Nfl>("nfl");
   if (!datos) return <><h1>NFL</h1><Espera error={error} /></>;
-  const partidos = datos.partidos.filter((p) => new Date(p.fecha).getTime() > Date.now());
+  const partidos = datos.partidos.filter((p) => new Date(p.fecha).getTime() > Date.now())
+    .map((p) => ({ ...p, nombres: [NFL[p.local] ?? p.local, NFL[p.visitante] ?? p.visitante] as [string, string] }));
   return (
     <>
       <h1>NFL: el modelo contra el mercado</h1>
       <p className="entrada">El equipo de casa va primero. La casilla es la cuota justa según nfelo. Debajo está la probabilidad que da el mercado una vez quitado el margen. Al marcarla, el boleto ya trae la cuota del mercado.</p>
       <section aria-label="Próximos partidos">
         {partidos.length === 0 && <p className="aviso">No hay partidos próximos en los datos guardados. Ejecuta «npm run datos» para traer los siguientes.</p>}
-        {partidos.map((p) => {
-          const c = p.mercado?.map(deAmericana);
-          const m = c && sinMargen(c);
-          const base = { partido: `${p.visitante} en ${p.local}`, fuente: "nfelo" };
-          return (
-            <article key={p.id} className="partido">
-              <div className="equipos"><strong>{p.local}</strong><strong>{p.visitante}</strong>
-                <span>{fecha(p.dia)}, {p.hora} (hora del este). Semana {p.semana}{p.total ? `, total ${num(p.total, 1)}` : ""}</span></div>
-              <div className="casillas dos">
-                <Casilla {...base} id={`${p.id}-1`} signo="1" seleccion={`Gana ${p.local}`} p={p.p[0]} cuota={c?.[0]} />
-                <Casilla {...base} id={`${p.id}-2`} signo="2" seleccion={`Gana ${p.visitante}`} p={p.p[1]} cuota={c?.[1]} />
-                <Reparto p={p.p} />
-                {m && <p className="mercado"><span>Mercado {pct(m[0])}</span><span>Mercado {pct(m[1])}</span></p>}
-              </div>
-            </article>
-          );
-        })}
+        <Partidos lista={partidos} fuente="nfelo" casa="nflverse" detalle={(p) => { const { semana, total } = p as (typeof partidos)[number]; return `. Semana ${semana}${total ? `, total ${num(total, 1)}` : ""}`; }} />
         <Origen nombre="nfelo" url="https://www.nfeloapp.com" actualizado={datos.actualizado}>
           Cuotas, calendario y estadísticas de <a href="https://github.com/nflverse/nflverse-data" target="_blank" rel="noreferrer">nflverse</a> (CC BY 4.0). nfelo ya mira las cuotas del mercado, así que no es una opinión del todo independiente.
         </Origen>

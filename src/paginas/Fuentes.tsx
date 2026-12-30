@@ -5,6 +5,7 @@ const DENTRO = [
   ["nflverse", "https://github.com/nflverse/nflverse-data", "NFL: cuotas, calendario y EPA. Sustituye a RBSDM, que no ofrece descarga directa."],
   ["MoneyPuck", "https://moneypuck.com", "Hockey: goles esperados. Uso no comercial."],
   ["PBP Stats", "https://www.pbpstats.com", "NBA: puntos por posesión y ritmo."],
+  ["ESPN", "https://www.espn.com", "NBA y hockey: calendario, resultados y cuotas del mercado."],
   ["Baseball Savant", "https://baseballsavant.mlb.com", "Béisbol: calidad del contacto."],
   ["Cricsheet", "https://cricsheet.org", "Críquet: resultados de todos los partidos T20."],
 ];

@@ -39,7 +39,7 @@ export function Origen({ nombre, url, actualizado, children }: { nombre: string;
 }
 
 /** Una casilla de la quiniela: cuota justa y probabilidad. Al marcarla pasa al boleto. */
-export function Casilla(m: Marca) {
+export function Casilla({ accion, ...m }: Marca & { accion?: boolean }) {
   const { marca, marcar, formato } = useBoleto();
   const activa = marca?.id === m.id;
   return (
@@ -47,7 +47,7 @@ export function Casilla(m: Marca) {
       aria-label={`${m.seleccion}: cuota justa ${verCuota(justa(m.p), formato)}, probabilidad ${pct(m.p)}`}>
       <span className="signo">{m.signo}</span>
       <span className="cuota">{verCuota(justa(m.p), formato)}</span>
-      <span className="prob">{pct(m.p)}</span>
+      <span className="prob">{accion ? (activa ? "En tu boleto" : "Llevar al boleto") : pct(m.p)}</span>
     </button>
   );
 }

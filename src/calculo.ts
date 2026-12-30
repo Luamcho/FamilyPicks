@@ -36,9 +36,10 @@ const poisson = (l: number, max = 15) => {
 };
 
 /** NHL: goles esperados de cada equipo -> Poisson. El empate se decide a medias (prórroga o penaltis). */
-export function hockey(local: EquipoNhl, visita: EquipoNhl, media: number) {
-  const gl = ((local.xgf * visita.xgc) / media) * 1.04;
-  const gv = ((visita.xgf * local.xgc) / media) * 0.96;
+export function hockey(local: EquipoNhl, visita: EquipoNhl, media: number, neutral = false) {
+  const casa = neutral ? 0 : 0.04;
+  const gl = ((local.xgf * visita.xgc) / media) * (1 + casa);
+  const gv = ((visita.xgf * local.xgc) / media) * (1 - casa);
   const a = poisson(gl), b = poisson(gv);
   let gana = 0, empate = 0, total = 0;
   a.forEach((x, i) => b.forEach((y, j) => {
@@ -57,9 +58,9 @@ export function normal(z: number): number {
 }
 
 /** NBA: diferencia de rendimiento por 100 posesiones -> margen -> probabilidad. */
-export function nba(local: EquipoNba, visita: EquipoNba) {
+export function nba(local: EquipoNba, visita: EquipoNba, neutral = false) {
   const suave = (e: EquipoNba) => (e.neto * e.pj) / (e.pj + 10); // con pocos partidos, acerca a la media
-  const margen = ((suave(local) - suave(visita)) * (local.ritmo + visita.ritmo)) / 200 + 2.3;
+  const margen = ((suave(local) - suave(visita)) * (local.ritmo + visita.ritmo)) / 200 + (neutral ? 0 : 2.3);
   return { p: normal(margen / 13), margen };
 }
 
