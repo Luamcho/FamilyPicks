@@ -4,6 +4,7 @@ import { Boleto } from "./Boleto";
 import { Contexto } from "./comunes";
 import type { Formato } from "./calculo";
 import type { Marca } from "./tipos";
+import { PaginaPicks } from "./paginas/Picks";
 import { Futbol } from "./paginas/Futbol";
 import { PaginaNfl } from "./paginas/Nfl";
 import { PaginaHockey } from "./paginas/Hockey";
@@ -11,7 +12,7 @@ import { PaginaNba } from "./paginas/Nba";
 import { PaginaBeisbol, PaginaCriquet } from "./paginas/Otros";
 import { Fuentes } from "./paginas/Fuentes";
 
-const SECCIONES = [["/", "Fútbol"], ["/nfl", "NFL"], ["/nba", "NBA"], ["/hockey", "Hockey"], ["/beisbol", "Béisbol"], ["/criquet", "Críquet"], ["/fuentes", "Fuentes"]];
+const SECCIONES = [["/", "Picks"], ["/futbol", "Fútbol"], ["/nfl", "NFL"], ["/nba", "NBA"], ["/hockey", "Hockey"], ["/beisbol", "Béisbol"], ["/criquet", "Críquet"], ["/fuentes", "Fuentes"]];
 
 export default function App() {
   const [marca, marcar] = useState<Marca | null>(null);
@@ -34,7 +35,8 @@ export default function App() {
       <div className={pathname === "/fuentes" ? "cuerpo solo" : "cuerpo"}>
         <main>
           <Routes>
-            <Route path="/" element={<Futbol />} />
+            <Route path="/" element={<PaginaPicks />} />
+            <Route path="/futbol" element={<Futbol />} />
             <Route path="/nfl" element={<PaginaNfl />} />
             <Route path="/nba" element={<PaginaNba />} />
             <Route path="/hockey" element={<PaginaHockey />} />

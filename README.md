@@ -25,6 +25,7 @@ queda en rojo en la pestaña Actions.
 
 | Sección | Fuente | Qué es |
 |---|---|---|
+| Picks (portada) | Club Elo y nfelo | Lo que llega al 65 % o más. `public/data/picks.json` guarda también el historial de aciertos y fallos: no lo borres |
 | Fútbol | Club Elo | Probabilidad 1X2 y ranking, leídos de su página |
 | Fútbol | FootyStats | Goles, ambos marcan, córners y tarjetas |
 | NFL | nfelo + nflverse | Probabilidad del modelo; cuotas, calendario y EPA |

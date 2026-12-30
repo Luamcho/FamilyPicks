@@ -62,6 +62,15 @@ label input, label select { font-weight: 400; font-size: 1rem; }
 .enfrentar { background: var(--papel); padding: 1.25rem; }
 .enfrentar .casillas { max-width: 32rem; }
 
+.tipos { display: flex; gap: .4rem; border: 0; padding: 0; margin: 0 0 1rem; flex-wrap: wrap; }
+.tipos button { background: var(--papel); border: 1.5px solid var(--tinta); border-radius: 2px; padding: .5rem 1rem; min-height: 44px; font-weight: 600; cursor: pointer; }
+.tipos button[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
+.pick { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 9.5rem; gap: .5rem 1.25rem; align-items: center; background: var(--papel); padding: 1rem; border-bottom: 1px solid var(--linea); }
+.pick .riesgo strong { display: block; font-size: 2rem; font-weight: 750; font-stretch: 85%; line-height: 1.1; white-space: nowrap; }
+.pick .riesgo span, .pick .equipos span { color: var(--tinta2); font-size: .88rem; }
+.pick .compensa { color: var(--tinta); }
+.ganado { color: var(--sube); font-weight: 650; } .perdido { color: var(--baja); font-weight: 650; }
+
 .boleto { position: sticky; top: 1.5rem; background: var(--papel); padding: 1.25rem; display: grid; gap: .9rem; border-top: 6px solid var(--tinta); }
 .boleto p { margin: 0; }
 .boleto-sub { color: var(--tinta2); font-size: .92rem; }
@@ -81,6 +90,7 @@ th, td { text-align: right; padding: .5rem .8rem; border-bottom: 1px solid var(-
 th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--papel); font-weight: 600; }
 th { padding: 0; vertical-align: bottom; }
 th button { background: none; border: 0; padding: .6rem .8rem; font-weight: 600; font-size: .85rem; line-height: 1.25; text-align: inherit; cursor: pointer; width: 100%; color: var(--tinta2); min-height: 44px; }
+th .cab { display: block; padding: .6rem .8rem; font-weight: 600; font-size: .85rem; color: var(--tinta2); }
 th[aria-sort$="ending"] button { color: var(--tinta); }
 .origen, .nota { color: var(--tinta2); font-size: .9rem; max-width: 70ch; }
 .aviso { background: var(--papel); border-left: 4px solid var(--dos); padding: .75rem 1rem; max-width: 70ch; margin: 0 0 1rem; }
@@ -99,6 +109,8 @@ footer { border-top: 1px solid var(--linea); color: var(--tinta2); font-size: .9
   .formato { margin-left: auto; }
 }
 @media (max-width: 40rem) {
+  .pick { grid-template-columns: minmax(0, 1fr) 8.5rem; }
+  .pick .equipos { grid-column: 1 / -1; grid-row: 1; }
   .partido { grid-template-columns: minmax(0, 1fr); }
   .fuentes li { grid-template-columns: 1fr; }
 }

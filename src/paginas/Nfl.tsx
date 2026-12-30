@@ -7,8 +7,7 @@ const fecha = (d: string) => new Date(`${d}T12:00`).toLocaleDateString("es-ES", 
 export function PaginaNfl() {
   const { datos, error } = useDatos<Nfl>("nfl");
   if (!datos) return <><h1>NFL</h1><Espera error={error} /></>;
-  const hoy = new Date().toLocaleDateString("sv-SE");
-  const partidos = datos.partidos.filter((p) => p.dia >= hoy);
+  const partidos = datos.partidos.filter((p) => new Date(p.fecha).getTime() > Date.now());
   return (
     <>
       <h1>NFL: el modelo contra el mercado</h1>

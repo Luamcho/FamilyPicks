@@ -44,7 +44,8 @@ const limpio = (s) => s.replace(/<[^>]+>/g, "").replace(/&(#?\w+);/g, (m, e) => 
 /* ---------- Fútbol: Club Elo + FootyStats ---------- */
 const PAISES = { ESP: "España", ENG: "Inglaterra", GER: "Alemania", FRA: "Francia", ITA: "Italia", BRA: "Brasil", ARG: "Argentina", ECU: "Ecuador", CHI: "Chile", PAR: "Paraguay", COL: "Colombia", POR: "Portugal", BEL: "Bélgica", TUR: "Turquía", RUS: "Rusia", NED: "Países Bajos", NOR: "Noruega", CZE: "Chequia", KSA: "Arabia Saudí", GRE: "Grecia", MEX: "México", DEN: "Dinamarca", JPN: "Japón", USA: "Estados Unidos", URU: "Uruguay", BOL: "Bolivia", SRB: "Serbia", HUN: "Hungría", SCO: "Escocia", CRO: "Croacia", UKR: "Ucrania", POL: "Polonia", SUI: "Suiza", AUT: "Austria", SWE: "Suecia", PER: "Perú", KOR: "Corea del Sur", CYP: "Chipre", ISR: "Israel", ROM: "Rumanía", MAR: "Marruecos", EGY: "Egipto" };
 async function clubElo() {
-  const html = (await bajar("https://clubelo.com/Fixtures")).replace(/<(style|script|svg)[\s\S]*?<\/\1>/g, "");
+  const [html, htmlRes] = (await Promise.all([bajar("https://clubelo.com/Fixtures"), bajar("https://clubelo.com/Results")]))
+    .map((h) => h.replace(/<(style|script|svg)[\s\S]*?<\/\1>/g, ""));
   const corte = html.indexOf('class="stamm"');
   exigir(corte > 0, "Club Elo ha cambiado de formato");
   const partidos = new Map();
@@ -69,10 +70,18 @@ async function clubElo() {
   for (const m of html.slice(corte).matchAll(/alt="(\w+)"[^>]*><\/a>\s*<span class="min481"><small>\s*(\d+)\s*<\/small><\/span>\s*<a href="\/[^"]*"><span class="NonAst">[^<]*<\/span><span class="Ast">([^<]+)<\/span><\/a><\/td><td class="r">(\d+)<\/td>/g)) {
     clubes.set(`${m[1]}/${m[3]}`, { puesto: +m[2], club: limpio(m[3]), pais: PAISES[m[1]] ?? m[1], elo: +m[4] });
   }
+  // Resultados recientes a los 90 minutos, para liquidar los picks.
+  const resultados = htmlRes.slice(0, htmlRes.indexOf('class="stamm"')).split("<tr>").flatMap((fila) => {
+    const e = [...fila.matchAll(/<span class="min641">([^<]+)<\/span>/g)].map((m) => limpio(m[1]));
+    const gol = fila.match(/<td class="c">(\d+)-(\d+)<\/td>/);
+    return e.length === 2 && gol ? [{ local: e[0], visitante: e[1], goles: [+gol[1], +gol[2]] }] : [];
+  });
+  exigir(resultados.length > 0, "Club Elo: ningún resultado leído");
   exigir(partidos.size > 0 && clubes.size > 100, `Club Elo: ${partidos.size} partidos y ${clubes.size} clubes leídos`);
   return {
     partidos: [...partidos.values()].sort((a, b) => a.fecha.localeCompare(b.fecha)),
     clubes: [...clubes.values()].sort((a, b) => b.elo - a.elo).slice(0, 200),
+    resultados,
   };
 }
 
@@ -95,11 +104,12 @@ async function footyStats() {
 
 /* ---------- NFL: nfelo + nflverse ---------- */
 async function nfl() {
-  const [pred, elo, cal, eq] = (await Promise.all([
+  const [pred, elo, cal, eq, pasado] = (await Promise.all([
     bajar("https://raw.githubusercontent.com/greerreNFL/nfelo/main/output_data/prediction_tracker.csv"),
     bajar("https://raw.githubusercontent.com/greerreNFL/nfelo/main/output_data/elo_snapshot.csv"),
     bajar("https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"),
     bajar(`https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_reg_${temporadaNfl()}.csv`),
+    bajar("https://raw.githubusercontent.com/greerreNFL/nfelo/main/output_data/nfelo_games.csv"),
   ])).map(csv);
   const alias = (t) => ({ LAR: "LA", OAK: "LV" })[t] ?? t;
   const dia = hoy.toISOString().slice(0, 10);
@@ -108,7 +118,7 @@ async function nfl() {
     const g = proximos.find((x) => x.home_team === alias(p.home_team) && x.away_team === alias(p.away_team));
     if (!g) return [];
     const ph = +p.nfelo_projected_home_win_probability;
-    return [{ id: g.game_id, semana: +g.week, dia: g.gameday, hora: g.gametime, local: p.home_team, visitante: p.away_team, p: [ph, +(1 - ph).toFixed(4)],
+    return [{ id: g.game_id, fecha: delEste(g.gameday, g.gametime), semana: +g.week, dia: g.gameday, hora: g.gametime, local: p.home_team, visitante: p.away_team, p: [ph, +(1 - ph).toFixed(4)],
       mercado: g.home_moneyline && g.away_moneyline ? [+g.home_moneyline, +g.away_moneyline] : null, total: n(g.total_line, 1) }];
   }).sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora));
   const datos = new Map(eq.map((t) => [t.team, t]));
@@ -117,7 +127,39 @@ async function nfl() {
     return { equipo: e.team, elo: n(e.nfelo, 0), puntos: n(e.pts_vs_avg, 1), pase: t ? n(+t.passing_epa / +t.games, 1) : null, carrera: t ? n(+t.rushing_epa / +t.games, 1) : null };
   });
   exigir(equipos.length === 32, `nfelo: ${equipos.length} equipos leídos`);
-  return { partidos, equipos };
+  const jugados = cal.filter((g) => +g.season === temporadaNfl() && g.home_score !== "").map((g) => ({ id: g.game_id, goles: [+g.home_score, +g.away_score] }));
+  return { partidos, equipos, jugados: jugados.slice(-60), acierto: aciertoNfl(pasado, cal) };
+}
+/** Hora del este de EE. UU. -> UTC, con el cambio de hora correcto. */
+function delEste(dia, hora) {
+  for (const h of [4, 5]) {
+    const f = new Date(`${dia}T${hora || "13:00"}:00-0${h}:00`);
+    if (f.toLocaleTimeString("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit" }) === (hora || "13:00")) return f.toISOString();
+  }
+  throw new Error(`Fecha no válida: ${dia} ${hora}`);
+}
+/** Cuánto ganó de verdad el favorito de nfelo, por tramos, y qué dejó apostar siempre a él. */
+function aciertoNfl(pasado, cal) {
+  const viejo = { STL: "LA", LAR: "LA", SD: "LAC", OAK: "LV" };
+  const clave = (id) => id.split("_").map((x) => viejo[x] ?? x).join("_");
+  const juegos = new Map(cal.map((g) => [clave(g.game_id), g]));
+  const tramos = [[0.65, 0.7], [0.7, 0.75], [0.75, 0.8], [0.8, 1.01]].map(([desde, hasta]) => ({ desde, hasta, n: 0, prev: 0, gana: 0, saldo: 0 }));
+  let primera = 9999;
+  for (const r of pasado) {
+    const g = juegos.get(clave(r.game_id)), p = +r.nfelo_home_probability_open;
+    if (!g || g.home_score === "" || !p || !+g.home_moneyline || !+g.away_moneyline) continue;
+    const casa = p >= 0.5, pf = casa ? p : 1 - p, t = tramos.find((x) => pf >= x.desde && pf < x.hasta);
+    if (!t) continue;
+    const dif = +g.home_score - +g.away_score, ml = +(casa ? g.home_moneyline : g.away_moneyline);
+    const acierta = casa ? dif > 0 : dif < 0;
+    t.n++; t.prev += pf; t.gana += acierta ? 1 : 0;
+    t.saldo += acierta ? (ml > 0 ? ml / 100 : -100 / ml) : dif === 0 ? 0 : -1;
+    primera = Math.min(primera, +g.season);
+  }
+  exigir(tramos.every((t) => t.n > 100), "nfelo: historial incompleto");
+  const suma = (k) => tramos.reduce((s, t) => s + t[k], 0);
+  return { desde: primera, n: suma("n"), saldo: n((100 * suma("saldo")) / suma("n"), 1),
+    tramos: tramos.map((t) => ({ desde: t.desde, n: t.n, prev: n(t.prev / t.n, 3), real: n(t.gana / t.n, 3) })) };
 }
 function temporadaNfl() { return hoy.getMonth() < 8 ? hoy.getFullYear() - 1 : hoy.getFullYear(); }
 
@@ -214,5 +256,47 @@ const res = await Promise.all(Object.entries(FUENTES).map(async ([clave, fn]) =>
     return [clave, `FALLO (${e.cause?.code ?? e.message})${previo ? `, se conserva el de ${previo.actualizado.slice(0, 10)}` : ""}`];
   }
 }));
+/* ---------- Picks: lo más probable de fútbol y NFL, y si acertó ---------- */
+const MINIMO = 0.65;
+async function picks() {
+  const leer = (f) => readFile(new URL(f, DIR), "utf8").then(JSON.parse).catch(() => null);
+  const [fut, nfl, previo] = await Promise.all(["clubelo.json", "nfl.json", "picks.json"].map(leer));
+  const partidos = [
+    ...(fut?.partidos ?? []).map((m) => ({ ...m, deporte: "futbol", competicion: m.liga, fuente: "Club Elo" })),
+    ...(nfl?.partidos ?? []).map((m) => ({ ...m, deporte: "nfl", competicion: "NFL", fuente: "nfelo" })),
+  ].filter((m) => new Date(m.fecha) > hoy);
+  const lista = partidos.flatMap((m) => {
+    const [p1, x, p2] = m.p.length === 3 ? m.p : [m.p[0], 0, m.p[1]];
+    const casa = p1 >= p2, equipo = casa ? m.local : m.visitante;
+    const base = { partidoId: m.id, deporte: m.deporte, competicion: m.competicion, fecha: m.fecha, local: m.local, visitante: m.visitante, lado: casa ? 1 : 2, equipo, fuente: m.fuente };
+    const am = m.mercado?.[casa ? 0 : 1];
+    const cuota = am ? +(am > 0 ? 1 + am / 100 : 1 - 100 / am).toFixed(3) : undefined;
+    const r = [{ ...base, id: `${m.id}-g`, tipo: "gana", p: Math.max(p1, p2), cuota }];
+    if (m.p.length === 3) r.push({ ...base, id: `${m.id}-d`, tipo: "doble", p: +(Math.max(p1, p2) + x).toFixed(4) });
+    return r.filter((k) => k.p >= MINIMO);
+  }).sort((a, b) => b.p - a.p);
+
+  // El historial guarda la última probabilidad publicada antes de empezar. Nunca se borra un fallo.
+  const vigentes = new Set(partidos.map((m) => m.id));
+  const historial = (previo?.historial ?? []).filter((h) => h.acierto != null || !vigentes.has(h.partidoId));
+  historial.push(...lista.map((k) => ({ ...k, acierto: null })));
+  const nflJugados = new Map((nfl?.jugados ?? []).map((j) => [j.id, j.goles]));
+  for (const h of historial) {
+    if (h.acierto != null || new Date(h.fecha) > hoy) continue;
+    const g = h.deporte === "nfl" ? nflJugados.get(h.partidoId) : fut?.resultados?.find((r) => r.local === h.local && r.visitante === h.visitante)?.goles;
+    if (!g) continue;
+    const dif = h.lado === 1 ? g[0] - g[1] : g[1] - g[0];
+    h.goles = g;
+    h.acierto = h.tipo === "doble" ? dif >= 0 : dif > 0;
+  }
+  const caduca = hoy - 14 * 864e5; // aplazados: dos semanas sin resultado
+  return { picks: lista, historial: historial.filter((h) => h.acierto != null || new Date(h.fecha) > caduca) };
+}
+if (res.some(([, v]) => v === "actualizado") || !(await readFile(new URL("picks.json", DIR)).catch(() => null))) {
+  try {
+    await writeFile(new URL("picks.json", DIR), JSON.stringify({ actualizado: hoy.toISOString(), ...(await picks()) }));
+    res.push(["picks", "actualizado"]);
+  } catch (e) { res.push(["picks", `FALLO (${e.message})`]); }
+}
 for (const [k, v] of res) console.log(k.padEnd(11), v);
 if (!SOLO_VIEJO && res.some(([, v]) => v.startsWith("FALLO"))) process.exitCode = 1;
