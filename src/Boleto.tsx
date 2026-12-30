@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { justa, leerCuota, valor, verCuota } from "./calculo";
 import { pct, signo, useBoleto } from "./comunes";
 import { Icono } from "./Piezas";
@@ -8,7 +8,8 @@ export function Boleto() {
   const { marca, marcar, formato } = useBoleto();
   const [prob, setProb] = useState("");
   const [cuota, setCuota] = useState("");
-  useEffect(() => {
+  // Antes de pintar: si no, al cerrar se ve un instante la cifra anterior.
+  useLayoutEffect(() => {
     setProb(marca ? (marca.p * 100).toFixed(1).replace(".", ",") : "");
     setCuota(marca?.cuota ? verCuota(marca.cuota, formato) : "");
     // Solo al cambiar de casilla: cambiar de formato no debe borrar lo escrito.
