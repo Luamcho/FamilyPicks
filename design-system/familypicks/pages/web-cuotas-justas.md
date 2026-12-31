@@ -15,4 +15,4 @@ Anula a MASTER.md en color, tipografía y logo. El código manda: `src/estilos.c
 - **Logo:** F de 3 × 5 luces, 8 encendidas y 7 apagadas (`Logo` en `src/Piezas.tsx`, `public/favicon.svg`). Siempre sobre ciruela.
 - **Letra:** Archivo. Títulos anchos (122 %), texto normal, cifras estrechas (88 %).
 - **Formas:** lo que se pulsa es redondo; los paneles llevan 14 px y no tienen sombra.
-- **Luces:** tablón del año (`Luces`), 20 por pick (`Veinte`), 10 por casilla. Siempre son datos, nunca adorno.
+- **Luces:** tablón de los últimos 600 picks (`Luces`), 20 por pick (`Veinte`), 10 por casilla. Siempre son datos, nunca adorno.

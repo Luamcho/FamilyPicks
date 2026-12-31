@@ -74,3 +74,86 @@ export function college(fpi: number, mercado?: number | null) {
 }
 
 export const elo = (a: number, b: number) => 1 / (1 + 10 ** ((b - a) / 400));
+
+/* ---------- Mercados de un partido ---------- */
+export type Familia = "ganador" | "doble" | "goles" | "handicap" | "sets";
+/** cod: 1, X, 2, 1X, X2, 12, +2.5, -2.5, AM (ambos marcan), NM, H1+5.5 (local con 5,5 de ventaja), S2 (el visitante gana algún set). */
+export interface Opcion { cod: string; familia: Familia; p: number; cuota?: number }
+
+const RHO = -0.05; // corrección de Dixon y Coles: los 0-0 y 1-1 salen algo más de lo que dice Poisson
+/** Tabla de marcadores a partir de los goles esperados de cada equipo: m[i][j] es la probabilidad de i-j. */
+export function marcadores(gl: number, gv: number): number[][] {
+  const a = poisson(gl, 10), b = poisson(gv, 10);
+  const m = a.map((x, i) => b.map((y, j) => x * y * (i > 1 || j > 1 ? 1 : i ? (j ? 1 - RHO : 1 + RHO * gv) : j ? 1 + RHO * gl : 1 - gl * gv * RHO)));
+  const total = m.flat().reduce((s, x) => s + x, 0);
+  return m.map((f) => f.map((x) => x / total));
+}
+const sumar = (m: number[][], si: (i: number, j: number) => boolean) => m.reduce((s, f, i) => s + f.reduce((t, x, j) => t + (si(i, j) ? x : 0), 0), 0);
+export const p1x2 = (gl: number, gv: number): number[] => { const m = marcadores(gl, gv), a = sumar(m, (i, j) => i > j), x = sumar(m, (i, j) => i === j); return [a, x, 1 - a - x]; };
+
+/** Goles esperados que hay detrás de unas cuotas ya sin margen: p = [1, X, 2] y la probabilidad de pasar de `linea` goles. */
+export function golesDeCuotas(p: number[], linea = 2.5, mas = 0.52): [number, number] {
+  let a = 0.3, b = 8;
+  for (let i = 0; i < 30; i++) { const t = (a + b) / 2; if (1 - poisson(t, Math.floor(linea)).reduce((s, x) => s + x, 0) < mas) a = t; else b = t; }
+  const total = (a + b) / 2;
+  let c = 0.02, d = 0.98;
+  for (let i = 0; i < 30; i++) { const r = (c + d) / 2, q = p1x2(total * r, total * (1 - r)); if (q[0] - q[2] < p[0] - p[2]) c = r; else d = r; }
+  return [(total * (c + d)) / 2, total * (1 - (c + d) / 2)];
+}
+
+export function opcionesFutbol(gl: number, gv: number): Opcion[] {
+  const m = marcadores(gl, gv), s = (f: Familia, cod: string, si: (i: number, j: number) => boolean): Opcion => ({ cod, familia: f, p: sumar(m, si) });
+  return [
+    s("ganador", "1", (i, j) => i > j), s("ganador", "X", (i, j) => i === j), s("ganador", "2", (i, j) => i < j),
+    s("doble", "1X", (i, j) => i >= j), s("doble", "X2", (i, j) => i <= j), s("doble", "12", (i, j) => i !== j),
+    ...[1.5, 2.5, 3.5].flatMap((l) => [s("goles", `+${l}`, (i, j) => i + j > l), s("goles", `-${l}`, (i, j) => i + j < l)]),
+    s("goles", "AM", (i, j) => i > 0 && j > 0), s("goles", "NM", (i, j) => !i || !j),
+  ];
+}
+
+/** Dispersión del marcador y ventaja que se ofrece. Comprobado con los 12 meses anteriores a diciembre de 2026. */
+const MARGEN = { nba: [14.5, 5.5], nfl: [13, 6.5], college: [15, 7.5], hockey: [2.6, 1.5] } as const;
+function inversa(p: number) { let a = -6, b = 6; for (let i = 0; i < 50; i++) { const z = (a + b) / 2; if (normal(z) < p) a = z; else b = z; } return (a + b) / 2; }
+export function opcionesDos(deporte: keyof typeof MARGEN, p: number): Opcion[] {
+  const [sigma, h] = MARGEN[deporte], z = inversa(p);
+  return [
+    { cod: "1", familia: "ganador", p }, { cod: "2", familia: "ganador", p: 1 - p },
+    { cod: `H1+${h}`, familia: "handicap", p: normal(z + h / sigma) }, { cod: `H2+${h}`, familia: "handicap", p: normal(-z + h / sigma) },
+    { cod: `H1-${h}`, familia: "handicap", p: normal(z - h / sigma) }, { cod: `H2-${h}`, familia: "handicap", p: normal(-z - h / sigma) },
+  ];
+}
+
+/** Tenis: de la probabilidad de ganar el partido a la de ganar algún set. */
+export function opcionesTenis(p: number, sets: number): Opcion[] {
+  const gana = (s: number) => (sets === 5 ? s ** 3 * (10 - 15 * s + 6 * s * s) : s * s * (3 - 2 * s));
+  let a = 0, b = 1;
+  for (let i = 0; i < 40; i++) { const s = (a + b) / 2; if (gana(s) < p) a = s; else b = s; }
+  const s = (a + b) / 2, n = sets === 5 ? 3 : 2;
+  // Los sets no son independientes: quien gana el primero suele ganar el segundo. Ajustado con los partidos de 2026.
+  const algun = (q: number) => 1 - q ** n * (1 + 0.6 * (1 - q));
+  return [{ cod: "1", familia: "ganador", p }, { cod: "2", familia: "ganador", p: 1 - p }, { cod: "S1", familia: "sets", p: algun(1 - s) }, { cod: "S2", familia: "sets", p: algun(s) }];
+}
+
+/** ¿Entró la apuesta? g es el marcador final [local, visitante]; en tenis, los sets. */
+export function acierta(cod: string, [a, b]: [number, number]): boolean {
+  if (cod[0] === "H") return cod[1] === "1" ? a + Number(cod.slice(2)) > b : b + Number(cod.slice(2)) > a;
+  if (cod[0] === "S") return (cod === "S1" ? a : b) > 0;
+  if (cod[0] === "+") return a + b > Number(cod.slice(1));
+  if (cod[0] === "-") return a + b < Number(cod.slice(1));
+  if (cod === "AM" || cod === "NM") return (a > 0 && b > 0) === (cod === "AM");
+  return cod.includes(a > b ? "1" : a < b ? "2" : "X");
+}
+
+/** A partir de esta probabilidad se publica como pick, y a partir de SEGURO se marca entre los más seguros. */
+export const MINIMO = 0.65;
+export const SEGURO = 0.75;
+/** Por encima del 85 % la cuota no llega a 1,18: acierta casi siempre, pero no merece la pena como pick. */
+const TOPE_FUTBOL = 0.85, PICK_FUTBOL = new Set(["1", "2", "1X", "X2", "+1.5", "+2.5", "-2.5", "-3.5"]);
+/** Pick de cada partido. En fútbol, lo más probable de los mercados comprobados; en los demás, el favorito. */
+export function elegir(ops: Opcion[], futbol: boolean): Opcion {
+  const c = futbol ? ops.filter((o) => PICK_FUTBOL.has(o.cod) && o.p <= TOPE_FUTBOL) : ops.filter((o) => o.familia === "ganador");
+  return c.reduce((m, o) => (o.p > m.p ? o : m));
+}
+
+/** Parte del dinero que propone Kelly para una apuesta; 0 si no hay ventaja. */
+export const kelly = (p: number, cuota: number) => Math.max(0, valor(p, cuota) / (cuota - 1));

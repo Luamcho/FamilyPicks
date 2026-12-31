@@ -3,7 +3,7 @@ name: Actualizar datos
 
 on:
   schedule:
-    - cron: "17 12 * * *" # 12:17 UTC, cuando MoneyPuck ya ha cargado la noche anterior
+    - cron: "17 0,12 * * *" # 12:17 UTC, cuando MoneyPuck ya ha cargado la noche anterior; 0:17, para liquidar la jornada europea
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
         continue-on-error: true
       - name: Subir los datos nuevos
         run: |
-          git add public/data
+          git add public/data scripts/estado
           git diff --cached --quiet && { echo "Sin cambios"; exit 0; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

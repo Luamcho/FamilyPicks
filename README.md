@@ -1,7 +1,8 @@
 # FamilyPicks
 
-Web de uso personal con probabilidades y cuotas justas por deporte, y un boleto
-que calcula el valor esperado contra la cuota de tu casa de apuestas.
+Web de uso personal con pronósticos de fútbol, tenis, NFL, college, NBA y hockey:
+probabilidad de cada apuesta, cuota mínima, marcador en directo, combinadas y el
+acierto real de los últimos 12 meses.
 
 ## Uso
 
@@ -18,16 +19,19 @@ npm run build    # datos + tsc + vite build -> dist/
 `public/data/*.json`. La web solo lee esos archivos: no hay servidor ni cuentas.
 Si una fuente falla, se conserva su último archivo bueno.
 
-`.github/workflows/datos.yml` lo ejecuta cada día a las 12:17 UTC y sube el resultado
+`.github/workflows/datos.yml` lo ejecuta cada día a las 00:17 y a las 12:17 UTC y sube el resultado
 a `master`, con lo que Vercel publica la web en https://family-picks-roan.vercel.app.
 Antes de tocar el proyecto en tu PC, haz `git pull`. Si una fuente falla, la tarea
 queda en rojo en la pestaña Actions.
 
-La web tiene cuatro secciones: **Picks** (`/`), **Deportes** (`/futbol`, `/nba/equipos`…; cada deporte y sus vistas se definen en `src/paginas/Deporte.tsx`), **Resultados** (`/resultados`, los últimos 12 meses contra ESPN) y **Cómo funciona**.
+Secciones: **Pronósticos** (`/`), **Combinada**, **En vivo**, **Resultados** (los últimos 12 meses contra ESPN), **Deportes** (`/futbol`, `/nba/equipos`…; cada deporte y sus vistas se definen en `src/paginas/Deporte.tsx`), **Asistente** (reglas sobre los datos de la web, sin IA) y **Cómo funciona**. El análisis de un partido se abre en cualquiera con `?partido=<id>`.
 
 | Sección | Fuente | Qué es |
 |---|---|---|
-| Picks (portada) | Club Elo, nfelo y las estimaciones propias de college, NBA y hockey | Lo que llega al 65 % o más. `public/data/picks.json` guarda también el historial de aciertos y fallos: no lo borres |
+| Pronósticos | ESPN + las fuentes de abajo | `scripts/pronosticos.mjs` une todos los deportes en `pronosticos.json`. Un pick es lo que llega al 65 % |
+| En vivo y estadísticas | ESPN | Se piden desde el navegador (`src/directo.ts`), sin servidor |
+| Fútbol | ESPN | Cuotas sin margen; donde no las hay, modelo propio de goles (`scripts/modelos.mjs`) |
+| Tenis | ESPN | Elo propio por circuito (`scripts/modelos.mjs`) |
 | Fútbol | Club Elo | Probabilidad 1X2 y ranking, leídos de su página |
 | Fútbol | FootyStats | Goles, ambos marcan, córners y tarjetas |
 | NFL | nfelo + nflverse | Probabilidad del modelo; cuotas, calendario y EPA |
@@ -42,6 +46,11 @@ de ESPN. La tarea diaria apunta los partidos nuevos, rellena los resultados y qu
 año. Si cambias las fórmulas de `src/calculo.ts`, rehazlos con `npm run pasados -- nba` (o `hockey`,
 que descarga unos 130 MB, `nfl` o `college`). Los picks de NBA y hockey piden liga regular y 10 partidos
 jugados por equipo, porque es lo único que se ha comprobado.
+
+El fútbol y el tenis guardan su historial en `public/data/historial/<deporte>-AAAA-MM.json`, y `resumen.json`
+reúne el acierto de todo. `scripts/estado/` es la memoria de los modelos: la tarea la actualiza con cada resultado,
+no la borres. `node scripts/modelos-inicio.mjs` la rehace desde cero junto con los 12 meses de historial (descarga
+mucho; úsalo solo si cambias las fórmulas). `public/data/picks.json` es el historial de la portada anterior: tampoco se borra.
 
 FootyStats usa por defecto su clave pública `example` (Premier 2025/26). Con una
 clave de pago, crea `.env.local` con `FOOTYSTATS_KEY` y `FOOTYSTATS_SEASON_ID`.

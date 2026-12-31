@@ -23,6 +23,24 @@ export interface Nba { actualizado: string; temporada: string; equipos: EquipoNb
 export interface Beisbol { actualizado: string; temporada: string; equipos: { equipo: string; woba: number; xwoba: number; wobaC: number; xwobaC: number; dif: number }[] }
 export interface Criquet { actualizado: string; partidos: number; hasta: string; acierto: number; medidos: number; equipos: { equipo: string; elo: number; pj: number; victorias: number; ultimo: string }[] }
 
+/** Deportes con pronóstico propio de cada partido. */
+export type DeportePick = Deporte | "tenis";
+/** Un partido de pronosticos.json. p: [1, X, 2] o [1, 2]; g: goles esperados; q: cuota real por código de apuesta; dicen: lo que calcula cada fuente. */
+export interface Juego {
+  id: string; espn: string; dep: DeportePick; liga: string; fecha: string; l: string; v: string; esc?: (string | null)[]; detalle?: string; neutral?: boolean;
+  p: number[]; g?: [number, number]; sets?: number; q?: Record<string, number>; casa?: string; forma?: [string, string]; elo?: [number, number];
+  dicen: { mercado?: number[]; modelo?: number[]; clubelo?: number[] };
+}
+export interface Pronosticos { actualizado: string; juegos: Juego[] }
+/** Un pick terminado o apuntado. c: código de apuesta; g: marcador (en tenis, sets); q: cuota real; d: apuntado antes de empezar. */
+export interface FilaHistorial { id: string; f: string; lg: string; l: string; v: string; c: string; p: number; g: [number, number] | null; q?: number; d?: 1 }
+export interface Medida { nombre: string; n: number; ok: number; prev: number; nq: number; saldo: number | null }
+export interface ResumenDeporte extends Omit<Medida, "nombre"> {
+  brier: number; logloss: number; racha: { ok: boolean; n: number; mejor: number }; luces: string;
+  tramos: Medida[]; mercados: Medida[]; ligas: Medida[]; equipos: (Medida & { liga: string })[]; meses: Medida[]; dias: Medida[];
+}
+export interface Resumen { actualizado: string; meses: Partial<Record<DeportePick, string[]>>; deportes: Partial<Record<DeportePick | "todos", ResumenDeporte>> }
+
 export interface Pick {
   id: string; partidoId: string; deporte: Deporte; competicion: string; fecha: string; local: string; visitante: string;
   lado: 1 | 2; equipo: string; fuente: string; tipo: "gana" | "doble"; p: number; cuota?: number; casa?: string; neutral?: boolean;

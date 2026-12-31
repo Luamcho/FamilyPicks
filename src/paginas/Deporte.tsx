@@ -22,7 +22,7 @@ export const SECCIONES: Record<Id, Seccion> = {
 };
 export const esDeporte = (x: string | undefined): x is Id => !!x && Object.keys(SECCIONES).includes(x);
 /** La calculadora solo acompaña a las vistas con casillas que marcar. */
-export const conCalculadora = (id: string, vista = "") => id === "" || (esDeporte(id) && id !== "beisbol" && (vista === "" || vista === "comparar"));
+export const conCalculadora = (id: string, vista = "") => (esDeporte(id) && id !== "beisbol" && (vista === "" || vista === "comparar"));
 
 export function PaginaDeporte() {
   const { deporte, vista = "" } = useParams();

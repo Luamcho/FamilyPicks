@@ -22,6 +22,20 @@ export function useDatos<T>(archivo: string): { datos: T | null; error: boolean 
   return { datos, error };
 }
 
+/** Varios archivos a la vez; datos es null hasta que están todos, en el mismo orden. */
+export function useVarios(archivos: string[]): { datos: unknown[] | null; error: boolean } {
+  const [, avisar] = useState(0), [fallo, setFallo] = useState(""), clave = archivos.join();
+  useEffect(() => {
+    let vivo = true;
+    const faltan = clave ? clave.split(",").filter((a) => !cache.has(a)) : [];
+    if (!faltan.length) return;
+    Promise.all(faltan.map(async (a) => { const r = await fetch(`/data/${a}.json`); if (!r.ok) throw new Error(); cache.set(a, await r.json()); }))
+      .then(() => vivo && avisar((n) => n + 1)).catch(() => vivo && setFallo(clave));
+    return () => { vivo = false; };
+  }, [clave]);
+  return { datos: archivos.every((a) => cache.has(a)) ? archivos.map((a) => cache.get(a)) : null, error: !!clave && fallo === clave };
+}
+
 export function Espera({ error }: { error: boolean }) {
   if (error) return <div className="aviso" role="status"><p>No se han podido cargar los datos. Comprueba tu conexión y vuelve a intentarlo.</p><button type="button" className="secundario" onClick={() => window.location.reload()}>Volver a intentar</button></div>;
   return <div className="espera" role="status"><span className="oculto">Cargando datos…</span>{Array.from({ length: 5 }, (_, i) => <i key={i} />)}</div>;
