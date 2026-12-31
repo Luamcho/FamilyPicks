@@ -1,9 +1,9 @@
 export interface PartidoFutbol { id: string; liga: string; fecha: string; local: string; visitante: string; p: [number, number, number] }
 export interface ClubElo { actualizado: string; partidos: PartidoFutbol[]; clubes: { puesto: number; club: string; pais: string; elo: number }[] }
 export interface Footy { actualizado: string; prueba: boolean; temporada: string; equipos: { equipo: string; pj: number; goles: number; over25: number; btts: number; corners: number; tarjetas: number; xgf: number; xgc: number }[] }
-export type Deporte = "futbol" | "nfl" | "nba" | "hockey";
+export type Deporte = "futbol" | "nfl" | "college" | "nba" | "hockey";
 /** Partido con dos resultados posibles. El mercado va en cuota americana: [local, visitante]. */
-export interface Partido { id: string; fecha: string; local: string; visitante: string; nombres: [string, string]; p: [number, number]; mercado: [number, number] | null; casa?: string }
+export interface Partido { id: string; fecha: string; local: string; visitante: string; nombres: [string, string]; p: [number, number]; mercado: [number, number] | null; casa?: string; neutral?: boolean }
 /** Pronóstico contra resultado. p: gana el local; g: [local, visitante]; c: cuota del favorito; d: apuntado por la web antes de empezar. */
 export interface Pasado { id: string; f: string; l: string; v: string; p: number; g: [number, number] | null; c?: number; d?: 1 }
 export interface Pasados { actualizado: string; nombres: Record<string, string>; partidos: Pasado[] }
@@ -11,6 +11,10 @@ export interface Nfl {
   actualizado: string;
   partidos: (Omit<Partido, "nombres"> & { semana: number; total: number | null })[];
   equipos: { equipo: string; elo: number; puntos: number; pase: number | null; carrera: number | null }[];
+}
+export interface College {
+  actualizado: string; temporada: string; partidos: (Partido & { detalle: string })[];
+  equipos: { equipo: string; fpi: number; ganados: number; perdidos: number; ataque: number | null; defensa: number | null; especiales: number | null }[];
 }
 export interface EquipoNhl { equipo: string; pj: number; xgPct: number; xgf: number; xgc: number; gf: number; gc: number }
 export interface Hockey { actualizado: string; temporada: string; equipos: EquipoNhl[]; partidos: Partido[] }
@@ -21,7 +25,7 @@ export interface Criquet { actualizado: string; partidos: number; hasta: string;
 
 export interface Pick {
   id: string; partidoId: string; deporte: Deporte; competicion: string; fecha: string; local: string; visitante: string;
-  lado: 1 | 2; equipo: string; fuente: string; tipo: "gana" | "doble"; p: number; cuota?: number; casa?: string;
+  lado: 1 | 2; equipo: string; fuente: string; tipo: "gana" | "doble"; p: number; cuota?: number; casa?: string; neutral?: boolean;
 }
 export interface Picks { actualizado: string; picks: Pick[]; historial: (Pick & { acierto: boolean | null; goles?: [number, number] })[] }
 

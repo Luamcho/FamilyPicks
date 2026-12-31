@@ -64,4 +64,13 @@ export function nba(local: EquipoNba, visita: EquipoNba, neutral = false) {
   return { p: normal(margen / 13), margen };
 }
 
+/**
+ * College: el pronóstico de ESPN (FPI) corregido con el mercado, que acierta más. Los pesos salen de las
+ * temporadas 2022 a 2024 y se comprobaron con los 12 meses siguientes. Sin cuotas solo se acerca al 50 %, porque el FPI exagera.
+ */
+export function college(fpi: number, mercado?: number | null) {
+  const z = (p: number) => { const q = Math.min(0.995, Math.max(0.005, p)); return Math.log(q / (1 - q)); };
+  return 1 / (1 + Math.exp(-(mercado ? 0.85 * z(mercado) + 0.15 * z(fpi) : 0.92 * z(fpi))));
+}
+
 export const elo = (a: number, b: number) => 1 / (1 + 10 ** ((b - a) / 400));

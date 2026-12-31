@@ -8,7 +8,7 @@ const DENTRO = [
   ["nflverse", "https://github.com/nflverse/nflverse-data", "NFL: cuotas, calendario y EPA. Sustituye a RBSDM, que no ofrece descarga directa."],
   ["MoneyPuck", "https://moneypuck.com", "Hockey: goles esperados. Uso no comercial."],
   ["PBP Stats", "https://www.pbpstats.com", "NBA: puntos por posesión y ritmo."],
-  ["ESPN", "https://www.espn.com", "NBA y hockey: calendario, resultados y cuotas del mercado."],
+  ["ESPN", "https://www.espn.com", "College: pronóstico FPI. College, NBA y hockey: calendario, resultados y cuotas del mercado."],
   ["Baseball Savant", "https://baseballsavant.mlb.com", "Béisbol: calidad del contacto."],
   ["Cricsheet", "https://cricsheet.org", "Críquet: resultados de todos los partidos T20."],
 ];
@@ -40,14 +40,14 @@ export function Ayuda() {
           <div><dt><span className="sello bien">Compensa</span></dt><dd>El mercado paga al menos un 2 % más de lo justo.</dd></div>
           <div><dt><span className="sello">Sin ventaja</span></dt><dd>Paga más o menos lo justo. La diferencia es menor que el error del cálculo.</dd></div>
           <div><dt><span className="sello mal">No compensa</span></dt><dd>Paga menos de lo justo: a la larga perderías dinero.</dd></div>
-          <div><dt><span className="sello ojo">Mira las bajas</span></dt><dd>En NBA y hockey el mercado paga de más. Suele haber un motivo que el cálculo no ve, como una lesión o un descanso.</dd></div>
+          <div><dt><span className="sello ojo">Mira las bajas</span></dt><dd>En college, NBA y hockey el mercado paga de más. Suele haber un motivo que el cálculo no ve, como una lesión o un descanso.</dd></div>
           <div><dt><span className="sello">Sin cuota todavía</span></dt><dd>Aún no hay cuota publicada. Suelen salir uno o dos días antes.</dd></div>
           <div><dt><span className="sello">Mírala en tu casa</span></dt><dd>En fútbol no hay una cuota de referencia: compara la mínima con la de tu casa.</dd></div>
         </dl>
       </section>
 
       <section><h2>Qué no puede hacer</h2>
-        <p className="texto">Ningún pick es seguro. Salvo en la NFL, el cálculo no conoce lesiones, descansos ni alineaciones. Y acertar mucho no es ganar dinero: en <Link to="/resultados">Resultados</Link> tienes lo que habría pasado en los últimos 12 meses, con los fallos incluidos.</p>
+        <p className="texto">Ningún pick es seguro. En fútbol, NBA y hockey el cálculo no conoce lesiones, descansos ni alineaciones. En NFL y college solo las nota si ya han movido las cuotas. Y acertar mucho no es ganar dinero: en <Link to="/resultados">Resultados</Link> tienes lo que habría pasado en los últimos 12 meses, con los fallos incluidos.</p>
       </section>
 
       <section><h2>De dónde salen los datos</h2><p className="texto">Se renuevan solos una vez al día.</p><Lista f={DENTRO} /></section>

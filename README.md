@@ -27,19 +27,20 @@ La web tiene cuatro secciones: **Picks** (`/`), **Deportes** (`/futbol`, `/nba/e
 
 | Sección | Fuente | Qué es |
 |---|---|---|
-| Picks (portada) | Club Elo, nfelo y las estimaciones propias de NBA y hockey | Lo que llega al 65 % o más. `public/data/picks.json` guarda también el historial de aciertos y fallos: no lo borres |
+| Picks (portada) | Club Elo, nfelo y las estimaciones propias de college, NBA y hockey | Lo que llega al 65 % o más. `public/data/picks.json` guarda también el historial de aciertos y fallos: no lo borres |
 | Fútbol | Club Elo | Probabilidad 1X2 y ranking, leídos de su página |
 | Fútbol | FootyStats | Goles, ambos marcan, córners y tarjetas |
 | NFL | nfelo + nflverse | Probabilidad del modelo; cuotas, calendario y EPA |
+| College | ESPN | `college()` en `src/calculo.ts`: pronóstico FPI corregido con las cuotas del mercado. Los partidos contra equipos que no son FBS se ven, pero no cuentan como picks |
 | NBA | PBP Stats + ESPN | Estimación propia: `nba()` en `src/calculo.ts`; calendario, resultados y cuotas de ESPN |
 | Hockey | MoneyPuck + ESPN | Estimación propia: `hockey()` en `src/calculo.ts` (uso no comercial); lo demás, de ESPN |
 | Béisbol | Baseball Savant | wOBA y xwOBA por equipo |
 | Críquet | Cricsheet | Elo propio, calculado en el script (ODC-By) |
 
-`public/data/pasados-{nba,hockey,nfl}.json` compara el último año de pronósticos con los resultados
+`public/data/pasados-{nba,hockey,nfl,college}.json` compara el último año de pronósticos con los resultados
 de ESPN. La tarea diaria apunta los partidos nuevos, rellena los resultados y quita lo que pasa de un
 año. Si cambias las fórmulas de `src/calculo.ts`, rehazlos con `npm run pasados -- nba` (o `hockey`,
-que descarga unos 130 MB, o `nfl`). Los picks de NBA y hockey piden liga regular y 10 partidos
+que descarga unos 130 MB, `nfl` o `college`). Los picks de NBA y hockey piden liga regular y 10 partidos
 jugados por equipo, porque es lo único que se ha comprobado.
 
 FootyStats usa por defecto su clave pública `example` (Premier 2025/26). Con una

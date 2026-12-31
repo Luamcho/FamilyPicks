@@ -6,6 +6,7 @@ import type { Deporte, Partido } from "./tipos";
 const TRAZOS = {
   futbol: <><circle cx="12" cy="12" r="9" /><path d="m12 8 3.8 2.8-1.4 4.4H9.6l-1.4-4.4zM12 8V3.2M15.8 10.8l4.6-1.4M14.4 15.2l2.7 3.9M9.6 15.2l-2.7 3.9M8.2 10.8 3.6 9.4" /></>,
   nfl: <><path d="M3.5 20.5C2 12 5 4 20.5 3.5 22 12 19 20 3.5 20.5z" /><path d="m8.5 15.5 7-7M10 11.5l2.5 2.5M12 9.5l2.5 2.5" /></>,
+  college: <><path d="M12 5 2.5 9.5 12 14l9.5-4.5z" /><path d="M6.5 11.5V16c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5v-4.5M21.5 9.5V15" /></>,
   nba: <><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18M5.6 5.6c3.6 3.6 3.6 9.2 0 12.8M18.4 5.6c-3.6 3.6-3.6 9.2 0 12.8" /></>,
   hockey: <><path d="M6 3.5 13 17c.5 1 1.3 1.5 2.4 1.5H20a1.5 1.5 0 0 0 1.5-1.5v0a1.5 1.5 0 0 0-1.5-1.5h-4" /><ellipse cx="6" cy="17" rx="3.5" ry="1.5" /><path d="M2.5 17v2c0 .8 1.6 1.5 3.5 1.5s3.5-.7 3.5-1.5v-2" /></>,
   beisbol: <><circle cx="12" cy="12" r="9" /><path d="M6 5.3c2.7 4 2.7 9.4 0 13.4M18 5.3c-2.7 4-2.7 9.4 0 13.4M9.6 9.6l-2 .5M9.6 14.4l-2-.5M14.4 9.6l2 .5M14.4 14.4l2-.5" /></>,
@@ -15,7 +16,7 @@ const TRAZOS = {
   ayuda: <><circle cx="12" cy="12" r="9" /><path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.7c-.8.4-1.3 1-1.3 1.9M12 17v.1" /></>,
   cerrar: <path d="m6 6 12 12M18 6 6 18" />,
 };
-export const DEPORTES: [Deporte, string][] = [["futbol", "Fútbol"], ["nfl", "NFL"], ["nba", "NBA"], ["hockey", "Hockey"]];
+export const DEPORTES: [Deporte, string][] = [["futbol", "Fútbol"], ["nfl", "NFL"], ["college", "College"], ["nba", "NBA"], ["hockey", "Hockey"]];
 export const Icono = ({ de }: { de: keyof typeof TRAZOS }) => <svg className="icono" viewBox="0 0 24 24" aria-hidden>{TRAZOS[de]}</svg>;
 
 /** Grupo de botones donde solo hay uno activo. */
@@ -33,7 +34,9 @@ const MOVIL = "(max-width: 44rem)";
 const seguir = (f: () => void) => { const m = window.matchMedia(MOVIL); m.addEventListener("change", f); return () => m.removeEventListener("change", f); };
 /** Tablón: una luz por pick, del más antiguo (izquierda) al más nuevo. Encendida acertó, apagada falló. */
 export function Luces({ aciertos }: { aciertos: boolean[] }) {
-  const filas = useSyncExternalStore(seguir, () => window.matchMedia(MOVIL).matches) ? 14 : 8;
+  // Más picks, más filas: así las luces no encogen.
+  const movil = useSyncExternalStore(seguir, () => window.matchMedia(MOVIL).matches);
+  const filas = movil ? Math.max(14, Math.ceil(aciertos.length / 58)) : Math.max(8, Math.ceil(aciertos.length / 106));
   const columnas = Math.ceil(aciertos.length / filas), si = aciertos.filter(Boolean).length;
   const trazo = (cual: boolean) => aciertos.map((a, i) => (a === cual ? `M${Math.floor(i / filas) + 0.5} ${(i % filas) + 0.5}h.001` : "")).join("");
   return (
@@ -72,7 +75,7 @@ export function Fila({ fecha, detalle, tres, children }: { fecha: string; detall
 export function Partidos<P extends Partido>({ lista, fuente, casa, detalle }: { lista: P[]; fuente: string; casa?: string; detalle?: (p: P) => string }) {
   return <PorDias lista={lista}>{(p) => {
     const c = p.mercado?.map(deAmericana), m = c && sinMargen(c);
-    const base = { partido: `${p.nombres[1]} en casa de ${p.nombres[0]}`, fuente, casa: p.casa ?? casa };
+    const base = { partido: p.neutral ? `${p.nombres[0]} contra ${p.nombres[1]}, en campo neutral` : `${p.nombres[1]} en casa de ${p.nombres[0]}`, fuente, casa: p.casa ?? casa };
     return (
       <Fila key={p.id} fecha={p.fecha} detalle={detalle?.(p)}>
         {p.nombres.map((n, i) => <Casilla key={i} {...base} id={`${p.id}-${i + 1}`} signo={n} seleccion={`Gana ${n}`} p={p.p[i]} cuota={c?.[i]} mercado={m?.[i]} />)}

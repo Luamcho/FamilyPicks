@@ -1,18 +1,20 @@
 import type { ComponentType } from "react";
 import { NavLink, Navigate, useParams } from "react-router-dom";
 import { Cabezal } from "../Piezas";
+import { PaginaCollege } from "./College";
 import { Futbol } from "./Futbol";
 import { PaginaHockey } from "./Hockey";
 import { PaginaNba } from "./Nba";
 import { PaginaNfl } from "./Nfl";
 import { PaginaBeisbol, PaginaCriquet } from "./Otros";
 
-export type Id = "futbol" | "nfl" | "nba" | "hockey" | "beisbol" | "criquet";
+export type Id = "futbol" | "nfl" | "college" | "nba" | "hockey" | "beisbol" | "criquet";
 interface Seccion { nombre: string; titulo: string; Pagina: ComponentType<{ vista: string }>; vistas: [ruta: string, texto: string][] }
 /** Cada deporte y sus vistas. La vista "" es la que se abre primero. */
 export const SECCIONES: Record<Id, Seccion> = {
   futbol: { nombre: "Fútbol", titulo: "Fútbol", Pagina: Futbol, vistas: [["", "Partidos"], ["goles", "Goles y córners"], ["ranking", "Ranking"]] },
   nfl: { nombre: "NFL", titulo: "NFL", Pagina: PaginaNfl, vistas: [["", "Partidos"], ["equipos", "Equipos"]] },
+  college: { nombre: "College", titulo: "College (NCAA)", Pagina: PaginaCollege, vistas: [["", "Partidos"], ["equipos", "Equipos"]] },
   nba: { nombre: "NBA", titulo: "NBA", Pagina: PaginaNba, vistas: [["", "Partidos"], ["comparar", "Comparar"], ["equipos", "Equipos"]] },
   hockey: { nombre: "Hockey", titulo: "Hockey (NHL)", Pagina: PaginaHockey, vistas: [["", "Partidos"], ["comparar", "Comparar"], ["equipos", "Equipos"]] },
   beisbol: { nombre: "Béisbol", titulo: "Béisbol (MLB)", Pagina: PaginaBeisbol, vistas: [["", "Equipos"]] },

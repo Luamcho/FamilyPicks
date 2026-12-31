@@ -7,7 +7,7 @@ import type { Deporte, Pasados, Picks } from "../tipos";
 import { titulo } from "./Picks";
 
 const TRAMOS = [MINIMO, 0.7, 0.75, 0.8, 1.01];
-const LIGA = { nfl: "nfl", nba: "nba", hockey: "nhl" };
+const LIGA = { nfl: "nfl", college: "college-football", nba: "nba", hockey: "nhl" };
 type ConAno = keyof typeof LIGA;
 const NOMBRE = Object.fromEntries(DEPORTES) as Record<Deporte, string>;
 
@@ -46,9 +46,9 @@ function Tabla({ filas, clase, nombre, primera }: { filas: Resumen[]; clase: str
 }
 
 function Generales() {
-  const cargas = [useDatos<Pasados>("pasados-nfl"), useDatos<Pasados>("pasados-nba"), useDatos<Pasados>("pasados-hockey")];
+  const cargas = [useDatos<Pasados>("pasados-nfl"), useDatos<Pasados>("pasados-college"), useDatos<Pasados>("pasados-nba"), useDatos<Pasados>("pasados-hockey")];
   if (cargas.some((c) => !c.datos)) return <Espera error={cargas.some((c) => c.error)} />;
-  const filas = cargas.map((c, i) => resumir(["NFL", "NBA", "Hockey"][i], picksDe(terminados(c.datos!)))).filter((f) => f.n);
+  const filas = cargas.map((c, i) => resumir(["NFL", "College", "NBA", "Hockey"][i], picksDe(terminados(c.datos!)))).filter((f) => f.n);
   return (
     <section aria-label="Resumen de los últimos 12 meses">
       <Tabla filas={filas} clase="resumen" nombre="Acierto por deporte" primera="Deporte" />

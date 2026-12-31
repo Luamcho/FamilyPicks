@@ -10,8 +10,8 @@ import type { Deporte, Pasados, Pick, Picks } from "../tipos";
 const nombre = (k: Pick, e: string) => (k.deporte === "nfl" ? NFL[e] ?? e : e);
 const falla = (p: number) => (1 - p >= 0.15 ? `${Math.round((1 - p) * 10)} de cada 10` : `1 de cada ${Math.round(1 / (1 - p))}`);
 export const titulo = (k: Pick) => (k.tipo === "gana" ? `Gana ${nombre(k, k.equipo)}` : `${nombre(k, k.equipo)} gana o empata`);
-const partido = (k: Pick) => (k.deporte === "futbol" ? `${k.local} – ${k.visitante}` : `${nombre(k, k.visitante)} en casa de ${nombre(k, k.local)}`);
-const rival = (k: Pick) => (k.lado === 1 ? `Contra ${nombre(k, k.visitante)}, en casa` : `Contra ${nombre(k, k.local)}, fuera`);
+const partido = (k: Pick) => (k.deporte === "futbol" ? `${k.local} – ${k.visitante}`  : k.neutral ? `${k.local} contra ${k.visitante}, en campo neutral` : `${nombre(k, k.visitante)} en casa de ${nombre(k, k.local)}`);
+const rival = (k: Pick) => (k.neutral ? `Contra ${nombre(k, k.lado === 1 ? k.visitante : k.local)}, en campo neutral` : k.lado === 1 ? `Contra ${nombre(k, k.visitante)}, en casa` : `Contra ${nombre(k, k.local)}, fuera`);
 const cuando = (f: string) => new Date(f).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Menos de un 2 % arriba o abajo está dentro del error del cálculo: no se vende como ventaja. */
@@ -65,7 +65,7 @@ export function PaginaPicks() {
         {vistos.length === 0 && <p className="aviso info">Ningún partido de estas fechas llega al 65 % de probabilidad. Prueba con más días{tipo === "gana" && conEmpate ? " o con «Gana o empata»" : " o con otro deporte"}.</p>}
         {vistos.length > lista.length && <button type="button" className="secundario ver-mas" onClick={() => setTodos(true)}>Ver los {vistos.length} picks</button>}
         {tres.length === 3 && <Combinada juntos={juntos} />}
-        <p className="origen">Actualizado el {new Date(datos.actualizado).toLocaleString("es-ES", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. Salvo en la NFL, el cálculo no tiene en cuenta lesiones ni descansos: míralos antes. <Link to="/como-funciona">Cómo se calcula y de dónde salen los datos</Link></p>
+        <p className="origen">Actualizado el {new Date(datos.actualizado).toLocaleString("es-ES", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. En fútbol, NBA y hockey el cálculo no tiene en cuenta lesiones ni descansos: míralos antes. <Link to="/como-funciona">Cómo se calcula y de dónde salen los datos</Link></p>
       </section>
     </>
   );
@@ -94,13 +94,13 @@ function Combinada({ juntos }: { juntos: number }) {
 
 /** El acierto real del último año, luz a luz; el detalle vive en Resultados. */
 function Tablon() {
-  const nfl = useDatos<Pasados>("pasados-nfl").datos, nba = useDatos<Pasados>("pasados-nba").datos, hockey = useDatos<Pasados>("pasados-hockey").datos;
-  const xs = nfl && nba && hockey ? [nfl, nba, hockey].flatMap((d) => picksDe(terminados(d))).sort(porFecha) : [];
+  const nfl = useDatos<Pasados>("pasados-nfl").datos, college = useDatos<Pasados>("pasados-college").datos, nba = useDatos<Pasados>("pasados-nba").datos, hockey = useDatos<Pasados>("pasados-hockey").datos;
+  const xs = nfl && college && nba && hockey ? [nfl, college, nba, hockey].flatMap((d) => picksDe(terminados(d))).sort(porFecha) : [];
   const r = resumir("", xs);
   return (
     <div className="tablon">
       {r.n > 0 && <Luces aciertos={xs.map((x) => x.ok)} />}
-      <p>{r.n > 0 && <>Cada luz es un pick de NFL, NBA o hockey de los últimos 12 meses. <strong>{num(r.aciertos)} de {num(r.n)}</strong> encendidas: acertó un {pct(r.real, 1)} y lo previsto era un {pct(r.previsto, 1)}. </>}
+      <p>{r.n > 0 && <>Cada luz es un pick de NFL, college, NBA o hockey de los últimos 12 meses. <strong>{num(r.aciertos)} de {num(r.n)}</strong> encendidas: acertó un {pct(r.real, 1)} y lo previsto era un {pct(r.previsto, 1)}. </>}
         <Link to="/resultados">Ver resultados</Link></p>
     </div>
   );

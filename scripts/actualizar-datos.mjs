@@ -4,8 +4,8 @@
 // Si una fuente falla se conserva el último archivo bueno.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { inflateRawSync } from "node:zlib";
-import { hockey as probHockey, nba as probNba } from "../src/calculo.ts"; // las mismas fórmulas que usa la web
-import { ALIAS, MIN_PARTIDOS, UN_ANO, decimal, diaEste } from "./comun.mjs";
+import { college as probCollege, deAmericana, hockey as probHockey, nba as probNba, sinMargen } from "../src/calculo.ts"; // las mismas fórmulas que usa la web
+import { ALIAS, FBS, MIN_PARTIDOS, UN_ANO, URL_FPI, decimal, diaEste, pronosticoFpi, temporadaCollege } from "./comun.mjs";
 
 const DIR = new URL("../public/data/", import.meta.url);
 const SOLO_VIEJO = process.argv.includes("--si-viejo");
@@ -144,11 +144,17 @@ function delEste(dia, hora) {
 function temporadaNfl() { return hoy.getMonth() < 8 ? hoy.getFullYear() - 1 : hoy.getFullYear(); }
 
 /* ---------- Calendario, resultados y cuotas de NBA y NHL: ESPN ---------- */
-async function eventosEspn(liga, dias) {
-  const jornadas = await Promise.all(dias.map((d) => bajar(`https://site.api.espn.com/apis/site/v2/sports/${liga}/scoreboard?dates=${diaEste(hoy.getTime() + d * 864e5).replaceAll("-", "")}`, "json")));
+async function eventosEspn(liga, dias, extra = "") {
+  const jornadas = await Promise.all(dias.map((d) => bajar(`https://site.api.espn.com/apis/site/v2/sports/${liga}/scoreboard?dates=${diaEste(hoy.getTime() + d * 864e5).replaceAll("-", "")}${extra}`, "json")));
   return [...new Map(jornadas.flatMap((j) => j.events).map((e) => [e.id, e])).values()];
 }
 const marcador = (e) => ["home", "away"].map((l) => +e.competitions[0].competitors.find((x) => x.homeAway === l).score);
+/** Cuota americana de cada equipo, [local, visitante], y la casa que la da. */
+function cuotasEspn(c) {
+  const o = c.odds?.find((x) => x?.moneyline);
+  const v = ["home", "away"].map((l) => { const q = o?.moneyline[l]?.close?.odds ?? o?.moneyline[l]?.open?.odds; return q === "EVEN" ? 100 : +q; });
+  return { mercado: v.every((x) => Math.abs(x) >= 100) ? v : null, casa: o?.provider?.name };
+}
 async function calendario(liga, alias, equipos, calcular) {
   // Solo la liga regular (tipo 2): es lo único que se ha comprobado con partidos pasados.
   const eventos = (await eventosEspn(liga, [-5, -4, -3, -2, -1, 0, 1, 2, 3])).filter((e) => e.season?.type === 2);
@@ -162,13 +168,45 @@ async function calendario(liga, alias, equipos, calcular) {
     const id = `${liga.split("/")[1]}-${e.id}`, estado = e.status.type;
     if (estado.completed && +h.score !== +a.score) jugados.push({ id, espn: e.id, goles: marcador(e) });
     if (estado.state !== "pre" || H.pj < MIN_PARTIDOS || A.pj < MIN_PARTIDOS) continue;
-    const p = +calcular(H, A, !!c.neutralSite).toFixed(4), o = c.odds?.find((x) => x?.moneyline);
-    const cuotas = ["home", "away"].map((l) => { const v = o?.moneyline[l]?.close?.odds ?? o?.moneyline[l]?.open?.odds; return v === "EVEN" ? 100 : +v; });
+    const p = +calcular(H, A, !!c.neutralSite).toFixed(4);
     partidos.push({ id, espn: e.id, fecha: new Date(e.date).toISOString(), local: H.equipo, visitante: A.equipo, nombres: [h.team.displayName, a.team.displayName],
-      p: [p, +(1 - p).toFixed(4)], mercado: cuotas.every((x) => Math.abs(x) >= 100) ? cuotas : null, casa: o?.provider?.name });
+      p: [p, +(1 - p).toFixed(4)], ...cuotasEspn(c) });
   }
   exigir(ajenos <= 4, `ESPN: ${ajenos} partidos con equipos desconocidos`);
   return { partidos: partidos.sort((a, b) => a.fecha.localeCompare(b.fecha)), jugados };
+}
+
+/* ---------- College: pronóstico FPI y cuotas de ESPN ---------- */
+const RONDAS = [["First Round", "Primera ronda"], ["Quarterfinal", "Cuartos de final"], ["Semifinal", "Semifinal"], ["National Championship", "Final"]];
+async function college() {
+  const t = temporadaCollege(hoy);
+  const [indice, eventos] = await Promise.all([bajar(URL_FPI(t), "json"), eventosEspn("football/college-football", Array.from({ length: 16 }, (_, i) => i - 5), FBS)]);
+  const equipos = (indice.teams ?? []).map(({ team, categories }) => {
+    const [f, e] = ["fpi", "efficiencies"].map((k) => categories.find((c) => c.name === k)?.values ?? []);
+    return { id: team.id, equipo: team.displayName, fpi: n(f[0], 1), ganados: f[12], perdidos: f[13], ataque: n(e[2], 1), defensa: n(e[4], 1), especiales: n(e[6], 1) };
+  }).sort((a, b) => b.fpi - a.fpi);
+  exigir(equipos.length > 120 && equipos.every((e) => e.fpi != null && e.ganados != null), `FPI: ${equipos.length} equipos leídos`);
+  const fbs = new Set(equipos.map((e) => e.id)), jugados = [], cola = [];
+  for (const e of eventos) {
+    const c = e.competitions[0], lados = ["home", "away"].map((l) => c.competitors.find((x) => x.homeAway === l));
+    if (e.status.type.completed) jugados.push({ id: `college-${e.id}`, espn: e.id, goles: marcador(e) });
+    // Un id negativo es un rival por decidir en las eliminatorias.
+    else if (e.status.type.state === "pre" && lados.every((x) => +x.team.id > 0)) cola.push({ e, c, lados });
+  }
+  const total = cola.length, partidos = [];
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    for (let x; (x = cola.pop()); ) {
+      const { e, c, lados } = x, f = await pronosticoFpi(e.id, (u) => bajar(u, "json")).catch(() => null);
+      if (!f) continue;
+      const cuotas = cuotasEspn(c), p = +probCollege(f.p, cuotas.mercado && sinMargen(cuotas.mercado.map(deAmericana))[0]).toFixed(4);
+      const titular = c.notes?.[0]?.headline ?? "", ronda = /College Football Playoff/.test(titular) && RONDAS.find(([k]) => titular.includes(k))?.[1];
+      partidos.push({ id: `college-${e.id}`, espn: e.id, fecha: new Date(e.date).toISOString(), local: lados[0].team.abbreviation, visitante: lados[1].team.abbreviation, nombres: lados.map((l) => l.team.displayName),
+        p: [p, +(1 - p).toFixed(4)], ...cuotas, detalle: e.season.type === 3 ? ronda || titular.replace(/ Pres.*$/, "") : `Semana ${e.week.number}`,
+        ...(c.neutralSite && { neutral: true }), ...(!lados.every((l) => fbs.has(l.team.id)) && { menor: true }) });
+    }
+  }));
+  exigir(partidos.length >= total * 0.8, `FPI: solo ${partidos.length} pronósticos de ${total} partidos`);
+  return { temporada: String(t), equipos: equipos.map(({ id, ...e }) => e), partidos: partidos.sort((a, b) => a.fecha.localeCompare(b.fecha)), jugados };
 }
 
 /* ---------- Hockey: MoneyPuck ---------- */
@@ -256,7 +294,7 @@ async function criquet() {
       .map((t) => ({ equipo: PRINCIPALES.get(t.equipo), elo: Math.round(t.elo), pj: t.pj, victorias: Math.round((100 * t.ganados) / t.pj), ultimo: t.ultimo })) };
 }
 
-const FUENTES = { clubelo: clubElo, footystats: footyStats, nfl, hockey, nba, beisbol, criquet };
+const FUENTES = { clubelo: clubElo, footystats: footyStats, nfl, college, hockey, nba, beisbol, criquet };
 await mkdir(DIR, { recursive: true });
 const res = await Promise.all(Object.entries(FUENTES).map(async ([clave, fn]) => {
   const ruta = new URL(`${clave}.json`, DIR);
@@ -269,22 +307,24 @@ const res = await Promise.all(Object.entries(FUENTES).map(async ([clave, fn]) =>
     return [clave, `FALLO (${e.cause?.code ?? e.message})${previo ? `, se conserva el de ${previo.actualizado.slice(0, 10)}` : ""}`];
   }
 }));
-/* ---------- Picks: lo más probable de fútbol, NFL, NBA y NHL, y si acertó ---------- */
+/* ---------- Picks: lo más probable de fútbol, NFL, college, NBA y NHL, y si acertó ---------- */
 const MINIMO = 0.65;
 async function picks() {
   const leer = (f) => readFile(new URL(f, DIR), "utf8").then(JSON.parse).catch(() => null);
-  const [fut, nfl, nba, nhl, previo] = await Promise.all(["clubelo.json", "nfl.json", "nba.json", "hockey.json", "picks.json"].map(leer));
+  const [fut, nfl, ncaa, nba, nhl, previo] = await Promise.all(["clubelo.json", "nfl.json", "college.json", "nba.json", "hockey.json", "picks.json"].map(leer));
   const propios = (d, deporte, competicion, fuente) => (d?.partidos ?? []).map((m) => ({ ...m, local: m.nombres[0], visitante: m.nombres[1], deporte, competicion, fuente }));
   const partidos = [
     ...(fut?.partidos ?? []).map((m) => ({ ...m, deporte: "futbol", competicion: m.liga, fuente: "Club Elo" })),
     ...(nfl?.partidos ?? []).map((m) => ({ ...m, deporte: "nfl", competicion: "NFL", fuente: "nfelo", casa: "nflverse" })),
+    // Contra equipos de divisiones inferiores casi nadie da cuota y el favorito es evidente: no son picks.
+    ...propios(ncaa, "college", "NCAA", "ESPN (FPI) y cuotas del mercado").filter((m) => !m.menor),
     ...propios(nba, "nba", "NBA", "cálculo propio con datos de PBP Stats"),
     ...propios(nhl, "hockey", "NHL", "cálculo propio con datos de MoneyPuck"),
   ].filter((m) => new Date(m.fecha) > hoy);
   const lista = partidos.flatMap((m) => {
     const [p1, x, p2] = m.p.length === 3 ? m.p : [m.p[0], 0, m.p[1]];
     const enCasa = p1 >= p2, equipo = enCasa ? m.local : m.visitante;
-    const base = { partidoId: m.id, deporte: m.deporte, competicion: m.competicion, fecha: m.fecha, local: m.local, visitante: m.visitante, lado: enCasa ? 1 : 2, equipo, fuente: m.fuente };
+    const base = { partidoId: m.id, deporte: m.deporte, competicion: m.competicion, fecha: m.fecha, local: m.local, visitante: m.visitante, lado: enCasa ? 1 : 2, equipo, fuente: m.fuente, ...(m.neutral && { neutral: true }) };
     const am = m.mercado?.[enCasa ? 0 : 1];
     const cuota = decimal(am);
     const r = [{ ...base, id: `${m.id}-g`, tipo: "gana", p: Math.max(p1, p2), cuota, casa: cuota && m.casa }];
@@ -296,7 +336,7 @@ async function picks() {
   const vigentes = new Set(partidos.map((m) => m.id));
   const historial = (previo?.historial ?? []).filter((h) => h.acierto != null || !vigentes.has(h.partidoId));
   historial.push(...lista.map((k) => ({ ...k, acierto: null })));
-  const jugados = new Map([nfl, nba, nhl].flatMap((d) => d?.jugados ?? []).map((j) => [j.id, j.goles]));
+  const jugados = new Map([nfl, ncaa, nba, nhl].flatMap((d) => d?.jugados ?? []).map((j) => [j.id, j.goles]));
   for (const h of historial) {
     if (h.acierto != null || new Date(h.fecha) > hoy) continue;
     const g = h.deporte !== "futbol" ? jugados.get(h.partidoId) : fut?.resultados?.find((r) => r.local === h.local && r.visitante === h.visitante)?.goles;
@@ -317,14 +357,14 @@ if (res.some(([, v]) => v === "actualizado") || !(await readFile(new URL("picks.
 /* ---------- Último año: cada pronóstico contra el resultado de ESPN ---------- */
 // pasados.mjs creó el archivo; aquí se apunta cada partido antes de empezar (d: 1), se rellena su
 // resultado al acabar y se quita lo que tenga más de un año.
-for (const deporte of ["nba", "hockey", "nfl"]) {
+for (const deporte of ["nba", "hockey", "nfl", "college"]) {
   if (res.find(([k]) => k === deporte)?.[1] !== "actualizado") continue;
   const ruta = new URL(`pasados-${deporte}.json`, DIR);
   try {
     const [datos, pasados] = await Promise.all([new URL(`${deporte}.json`, DIR), ruta].map((r) => readFile(r, "utf8").then(JSON.parse)));
     const m = new Map(pasados.partidos.map((x) => [x.id, x]));
     for (const x of datos.partidos) {
-      if (!x.espn || new Date(x.fecha) <= hoy || m.get(x.espn)?.g) continue;
+      if (!x.espn || x.menor || new Date(x.fecha) <= hoy || m.get(x.espn)?.g) continue;
       m.set(x.espn, { id: x.espn, f: x.fecha, l: x.local, v: x.visitante, p: x.p[0], g: null, c: decimal(x.mercado?.[x.p[0] >= 0.5 ? 0 : 1]), d: 1 });
       x.nombres?.forEach((nom, i) => { pasados.nombres[[x.local, x.visitante][i]] = nom; });
     }
