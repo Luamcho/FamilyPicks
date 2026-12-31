@@ -6,13 +6,12 @@ import type { Formato } from "./calculo";
 import { Icono, Logo } from "./Piezas";
 import { Ayuda } from "./paginas/Ayuda";
 import { PaginaDeporte, SECCIONES, esDeporte, type Id } from "./paginas/Deporte";
-import { PaginaDirectos } from "./paginas/Directos";
 import { PaginaEnVivo } from "./paginas/EnVivo";
 import { PaginaPicks } from "./paginas/Picks";
 
-const TITULOS: Record<string, string> = { "": "Pronósticos", "en-vivo": "En vivo", directos: "Directos", "como-funciona": "Cómo funciona" };
+const TITULOS: Record<string, string> = { "": "Pronósticos", "en-vivo": "En vivo", "como-funciona": "Cómo funciona" };
 /** Páginas que aprovechan todo el ancho; el resto se lee mejor en una columna. */
-const ANCHAS = ["", "en-vivo", "directos"];
+const ANCHAS = ["", "en-vivo"];
 
 export default function App() {
   const [formato, setFormato] = useState<Formato>(() => (localStorage.getItem("formato") === "americana" ? "americana" : "decimal"));
@@ -31,7 +30,6 @@ export default function App() {
           <nav className="principal" aria-label="Principal">
             <NavLink to="/" end><Icono de="picks" />Pronósticos</NavLink>
             <NavLink to="/en-vivo"><Icono de="directo" />En vivo</NavLink>
-            <NavLink to="/directos"><Icono de="tele" />Directos</NavLink>
             <Link to="/futbol" className={deporte ? "active" : undefined} aria-current={deporte ? "true" : undefined}><Icono de="futbol" />Deportes</Link>
             <NavLink to="/como-funciona"><Icono de="ayuda" />Cómo funciona</NavLink>
           </nav>
@@ -48,7 +46,6 @@ export default function App() {
           <Routes>
             <Route path="/" element={<PaginaPicks />} />
             <Route path="/en-vivo" element={<PaginaEnVivo />} />
-            <Route path="/directos" element={<PaginaDirectos />} />
             <Route path="/como-funciona" element={<Ayuda />} />
             <Route path="/fuentes" element={<Navigate to="/como-funciona" replace />} />
             <Route path="/:deporte/:vista?" element={<PaginaDeporte />} />

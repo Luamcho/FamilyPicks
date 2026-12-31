@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { Espera, pct } from "../comunes";
 import { usePronosticos } from "../cuotas";
 import { DEPORTES_VIVO, useDirecto, type EnDirecto } from "../directo";
@@ -38,7 +38,7 @@ export function PaginaEnVivo() {
         </article>; })}</section>
       {xs.length === 0 && <p className="aviso info">{fase === "vivo" ? "No hay nada en juego ahora mismo." : fase === "previo" ? "No quedan partidos por empezar hoy." : "Todavía no ha terminado ningún partido hoy."}</p>}
       {xs.length > cuantos && <button type="button" className="secundario ver-mas" onClick={() => setCuantos(cuantos + 30)}>Ver más ({xs.length - cuantos})</button>}
-      <p className="origen">Datos de ESPN, última consulta a las {new Date(hora).toLocaleTimeString("es-ES")}. <Link to="/directos">Dónde ver cada partido</Link></p>
+      <p className="origen">Datos de ESPN, última consulta a las {new Date(hora).toLocaleTimeString("es-ES")}.</p>
     </>
   );
 }

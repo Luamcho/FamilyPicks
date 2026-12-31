@@ -24,14 +24,14 @@ a `master`, con lo que Vercel publica la web en https://family-picks-roan.vercel
 Antes de tocar el proyecto en tu PC, haz `git pull`. Si una fuente falla, la tarea
 queda en rojo en la pestaña Actions.
 
-Secciones: **Pronósticos** (`/`), **En vivo**, **Directos** (`/directos`: el canal de cada partido, con enlace a la web oficial de la cadena), **Deportes** (`/futbol`, `/nba/equipos`…; cada deporte y sus vistas se definen en `src/paginas/Deporte.tsx`), y **Cómo funciona**. El análisis de un partido se abre en cualquiera con `?partido=<id>`.
+Secciones: **Pronósticos** (`/`), **En vivo**, **Deportes** (`/futbol`, `/nba/equipos`…; cada deporte y sus vistas se definen en `src/paginas/Deporte.tsx`), y **Cómo funciona**. El análisis de un partido se abre en cualquiera con `?partido=<id>`.
 
 Las cuotas se actualizan en el navegador (`src/cuotas.ts`): las de DraftKings que publica ESPN, cada 2 minutos las de las próximas 36 horas y cada 10 las demás. Las marcadas con ≈ son estimadas, porque ESPN no publica esa apuesta.
 
 | Sección | Fuente | Qué es |
 |---|---|---|
 | Pronósticos | ESPN + las fuentes de abajo | `scripts/pronosticos.mjs` une todos los deportes en `pronosticos.json`. Un pick es lo que llega al 65 % |
-| En vivo, directos y estadísticas | ESPN | Se piden desde el navegador (`src/directo.ts`), sin servidor. La versión en español de ESPN va minutos por detrás: de ella solo se cogen textos. La telemetría de cada deporte se define en `TELEMETRIA`; si ESPN no mide un partido, se dice y no se estima |
+| En vivo y estadísticas | ESPN | Se piden desde el navegador (`src/directo.ts`), sin servidor. La versión en español de ESPN va minutos por detrás: de ella solo se cogen textos. La telemetría de cada deporte se define en `TELEMETRIA`; si ESPN no mide un partido, se dice y no se estima |
 | Fútbol | ESPN | Cuotas sin margen; donde no las hay, modelo propio de goles (`scripts/modelos.mjs`) |
 | Tenis | ESPN | Elo propio por circuito (`scripts/modelos.mjs`) |
 | Fútbol | Club Elo | Probabilidad 1X2 y ranking, leídos de su página |

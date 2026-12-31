@@ -5,10 +5,8 @@ import type { DeportePick } from "./tipos";
 /** Un partido de hoy tal como lo cuenta ESPN en este momento. id coincide con el de pronosticos.json. */
 export interface EnDirecto {
   id: string; espn: string; dep: DeportePick; liga: string; fecha: string; l: string; v: string; esc: (string | undefined)[];
-  estado: "previo" | "vivo" | "fin" | "otro"; reloj: string; g: [number, number]; vale: boolean; tv: Canal[]; /** Juegos de cada set, en tenis. */ sets?: string[][];
+  estado: "previo" | "vivo" | "fin" | "otro"; reloj: string; g: [number, number]; vale: boolean; /** Juegos de cada set, en tenis. */ sets?: string[][];
 }
-/** Canal que da el partido en EE. UU., según ESPN. */
-export interface Canal { n: string; local: boolean }
 export const RUTA: Record<DeportePick, string[]> = {
   futbol: ["soccer/all"], tenis: ["tennis/atp", "tennis/wta"], nba: ["basketball/nba"], nfl: ["football/nfl"], college: ["football/college-football"], hockey: ["hockey/nhl"],
 };
@@ -17,19 +15,11 @@ export const API = "https://site.api.espn.com/apis/site/v2/sports";
 
 /* La respuesta de ESPN no tiene tipos publicados: solo se declara lo que se lee. */
 interface Lado { id: string; homeAway: string; score?: string; winner?: boolean; linescores?: { value?: number; winner?: boolean }[]; team?: { displayName: string; logo?: string }; athlete?: { displayName: string; flag?: { href: string } } }
-interface Encuentro { id: string; date: string; altGameNote?: string; status: { type: { state: string; name: string; shortDetail: string }; displayClock?: string }; competitors: Lado[]; geoBroadcasts?: { type?: { shortName?: string }; market?: { type?: string }; media?: { shortName?: string } }[] }
+interface Encuentro { id: string; date: string; altGameNote?: string; status: { type: { state: string; name: string; shortDetail: string }; displayClock?: string }; competitors: Lado[] }
 interface Evento { id: string; name: string; competitions: Encuentro[]; groupings?: { grouping: { slug: string }; competitions: Encuentro[] }[] }
 
 const FASES: [RegExp, string][] = [[/^HT$|Halftime/i, "Descanso"], [/^FT$|^Final$/i, "Final"], [/^AET$/i, "Final (prórroga)"], [/^End of (\d)\w+$/i, "Fin del $1.º"], [/^(.*) - (\d)\w+$/, "$2.º, $1"], [/OT/, "prórroga"], [/Postponed/i, "Aplazado"], [/Cancell?ed/i, "Cancelado"]];
 const reloj = (t: string) => { const f = FASES.find(([r]) => r.test(t)); return f ? t.replace(...f) : t; };
-function canales(c: Encuentro): Canal[] {
-  const xs = new Map<string, Canal>();
-  for (const b of c.geoBroadcasts ?? []) {
-    const n = b.media?.shortName, local = b.market?.type !== "National";
-    if (n && !/radio/i.test(b.type?.shortName ?? "") && (!xs.has(n) || !local)) xs.set(n, { n, local });
-  }
-  return [...xs.values()].sort((a, b) => Number(a.local) - Number(b.local));
-}
 function leer(dep: DeportePick, c: Encuentro, id: string, liga: string): EnDirecto | null {
   const [h, a] = ["home", "away"].map((x) => c.competitors.find((y) => y.homeAway === x)), s = c.status.type;
   if (!h || !a || +h.id <= 0 || +a.id <= 0) return null;
@@ -39,7 +29,7 @@ function leer(dep: DeportePick, c: Encuentro, id: string, liga: string): EnDirec
   return {
     id: `${dep}-${id}`, espn: id, dep, liga, fecha: c.date, l: nombre(h), v: nombre(a), esc: [h, a].map((x) => (x.team?.logo ?? x.athlete?.flag?.href)?.split("/teamlogos/")[1]),
     estado: s.state === "in" ? "vivo" : s.state === "pre" ? "previo" : /FINAL|FULL_TIME/.test(s.name) ? "fin" : "otro", reloj: reloj(s.shortDetail), g: [tantos(h), tantos(a)], vale,
-    tv: canales(c), sets: tenis ? [h, a].map((x) => (x.linescores ?? []).map((y) => String(y.value ?? ""))) : undefined,
+    sets: tenis ? [h, a].map((x) => (x.linescores ?? []).map((y) => String(y.value ?? ""))) : undefined,
   };
 }
 
