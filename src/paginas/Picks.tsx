@@ -4,6 +4,7 @@ import { MINIMO, justa, verCuota, type Opcion } from "../calculo";
 import { Espera, llano, num, pct, signo, useBoleto, useDatos } from "../comunes";
 import { useDirecto } from "../directo";
 import { enMarcha, estadoDe, firme, mismoDia, opcionesDe, partidoDe, pickDe, seguro, texto } from "../juegos";
+import { Marcadores } from "../Marcadores";
 import { Cabezal, DEPORTES, Luces, Segmentos } from "../Piezas";
 import { Analizar, FichaJuego, FilaJuego } from "../Tarjetas";
 import type { DeportePick, Juego, Pronosticos, Resumen } from "../tipos";
@@ -13,6 +14,8 @@ type Mercado = "mejor" | "ganador" | "doble" | "goles" | "handicap" | "sets";
 type Vista = "lista" | "cuadricula" | "grafico";
 const MERCADOS: [Mercado, string][] = [["mejor", "El mejor pick"], ["ganador", "Quién gana"], ["doble", "Gana o empata"], ["goles", "Goles"], ["handicap", "Hándicap"], ["sets", "Gana algún set"]];
 const PAGINA = 30;
+/** Deportes con marcador en directo arriba de la portada. */
+const EN_PORTADA: DeportePick[] = ["nba", "futbol"];
 
 /** La apuesta que se enseña de un partido según el mercado elegido. */
 function deMercado(j: Juego, m: Mercado): Opcion | null {
@@ -29,7 +32,7 @@ export function PaginaPicks() {
   const [vista, setVista] = useState<Vista>(() => (localStorage.getItem("vista") as Vista) ?? "lista");
   const [busca, setBusca] = useState("");
   const [cuantos, setCuantos] = useState(PAGINA);
-  const directo = useDirecto(useMemo(() => enMarcha(datos?.juegos ?? []), [datos]));
+  const directo = useDirecto(useMemo(() => [...new Set([...EN_PORTADA, ...enMarcha(datos?.juegos ?? [])])], [datos]));
   const cabecera = <Cabezal><h1>Pronósticos</h1>
     <p className="entrada">Lo más probable de cada partido y qué cuota hace falta para que compense.</p><Marcador /></Cabezal>;
   if (!datos) return <>{cabecera}<Espera error={error} /></>;
@@ -45,6 +48,7 @@ export function PaginaPicks() {
   return (
     <>
       {cabecera}
+      <Marcadores deportes={EN_PORTADA} directo={directo} />
       <Segmentos nombre="Deporte" clase="pestanas" valor={deporte} elegir={(d) => cambiar(() => { setDeporte(d); if (mercado !== "ganador") setMercado("mejor"); })}
         opciones={[["todos", <>Todos <small>{enFecha.length}</small></>], ...DEPORTES.map(([d, t]): [DeportePick, React.ReactNode] => [d, <>{t} <small>{enFecha.filter((x) => x.j.dep === d).length}</small></>])]} />
       <div className="barra">

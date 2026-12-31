@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Espera, pct, useDatos } from "../comunes";
 import { DEPORTES_VIVO, enlaceEspn, useDirecto, type EnDirecto } from "../directo";
 import { firme, mismoDia, opcion, pickDe, texto } from "../juegos";
@@ -10,7 +11,7 @@ import type { DeportePick, Pronosticos } from "../tipos";
 const FASES = [["vivo", "En juego"], ["previo", "Próximos"], ["fin", "Terminados"]] as const;
 export function PaginaEnVivo() {
   const { datos } = useDatos<Pronosticos>("pronosticos"), { partidos, hora, error } = useDirecto(DEPORTES_VIVO);
-  const [deporte, setDeporte] = useState<DeportePick | "todos">("todos");
+  const pedido = useSearchParams()[0].get("deporte"), [deporte, setDeporte] = useState<DeportePick | "todos">(DEPORTES_VIVO.find((d) => d === pedido) ?? "todos");
   const [elegida, setElegida] = useState<EnDirecto["estado"] | null>(null);
   const [cuantos, setCuantos] = useState(30);
   const cabecera = <Cabezal><h1>En vivo</h1><p className="entrada">Marcadores de hoy y cómo van los pronósticos. Se renuevan solos cada 45 segundos.</p></Cabezal>;

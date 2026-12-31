@@ -176,6 +176,13 @@ i.real.hueco { background: var(--papel); border: 2px solid var(--marca); }
 .grafico-eje { color: var(--tinta2); font-size: .84rem; padding-top: .5rem; border-top: 1px solid var(--linea); grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) 9.65rem; } .grafico-eje { position: relative; }
 .grafico-eje span:nth-child(1) { grid-column: 2; grid-row: 1; } .grafico-eje span:nth-child(2) { grid-column: 2; grid-row: 1; margin-left: 41.7%; translate: -50%; justify-self: start; } .grafico-eje span:nth-child(3) { grid-column: 2; grid-row: 1; justify-self: end; }
 
+/* Marcadores en juego: tarjetas que caben de un vistazo; en móvil se deslizan */
+.en-juego { margin-bottom: 1.75rem; } section.en-juego { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; } .en-juego + section { margin-top: 0; }
+.en-juego h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.12rem; margin: 0 0 .6rem; } .en-juego p { margin: .5rem 0 0; }
+.en-juego ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; list-style: none; margin: 0; padding: 0; } .en-juego li { display: grid; }
+.marcador { display: grid; align-content: start; gap: .6rem; background: var(--papel); border: 1px solid var(--linea); border-radius: 14px; padding: .8rem 1rem; text-decoration: none; }
+.marcador:hover { border-color: var(--marca); background: var(--marca-suave); } main a.marcador:hover { color: inherit; } .marcador .rivales strong { font-size: 1.35rem; }
+
 /* ---------- Análisis de un partido ---------- */
 .analisis { width: min(62rem, 100vw - 2rem); max-width: none; max-height: calc(100dvh - 3rem); margin: 1.5rem auto; padding: 0; border: 0; border-radius: 18px; background: var(--fondo); color: var(--tinta); overscroll-behavior: contain; }
 .analisis::backdrop { background: rgb(20 5 17 / .62); }
@@ -334,6 +341,7 @@ footer > div { padding-block: 2rem 2.5rem; } footer p { margin: .25rem 0; } foot
 
   .mas { position: static; } .mas summary .icono { display: block; } .mas summary.active .icono { color: var(--luz); } .mas > div { top: auto; bottom: calc(100% + .5rem); right: .75rem; } .principal > a { position: relative; } .cuenta { position: absolute; top: 5px; left: calc(50% + 6px); margin: 0; }
   .cifras { gap: .7rem 1.5rem; } .cifras dd { font-size: 1.35rem; } .cifras dt { font-size: .84rem; }
+  .en-juego ul { display: flex; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; } .en-juego li { flex: 0 0 15rem; }
   .segmentos.deslizar { max-width: 100%; overflow-x: auto; scrollbar-width: none; } .segmentos button { white-space: nowrap; }
   .buscador input { flex-basis: 100%; max-width: none; } .buscador select { flex: 1 1 9rem; min-width: 0; }
   .juego { grid-template-columns: 1fr 1fr; gap: .75rem; padding: 1rem; } .juego > :nth-child(-n+3), .juego > .acciones { grid-column: 1 / -1; } .juego .elegido { grid-row: auto; } .juego .dato { grid-row: auto; } .juego .dato:nth-child(4) { grid-column: 1; } .juego .dato:nth-child(5) { grid-column: 2; } .juego .acciones { grid-row: auto; justify-content: stretch; } .juego .acciones > .secundario { flex: 1; }

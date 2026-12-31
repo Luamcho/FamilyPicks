@@ -35,11 +35,13 @@ function leer(dep: DeportePick, e: Evento, c: Encuentro, id: string, liga: strin
 interface Foto { partidos: Map<string, EnDirecto>; hora: number | null; error: boolean }
 let foto: Foto = { partidos: new Map(), hora: null, error: false };
 const oyentes = new Set<() => void>();
-let pidiendo = false;
+let pidiendo = false, pendientes: DeportePick[] = [];
 
 const este = (t: number) => new Date(t).toLocaleDateString("sv-SE", { timeZone: "America/New_York" }).replaceAll("-", "");
 async function refrescar(deportes: DeportePick[]) {
-  if (pidiendo || !deportes.length) return;
+  if (!deportes.length) return;
+  // Lo que se pida a mitad de una consulta se hace al acabarla, sin esperar a la siguiente ronda.
+  if (pidiendo) { pendientes = [...new Set([...pendientes, ...deportes])]; return; }
   pidiendo = true;
   // La jornada de ESPN va con la hora de Nueva York; de madrugada aún puede haber partidos de la anterior.
   const dias = [...new Set([este(Date.now() - 5 * 3600e3), este(Date.now())])], partidos = new Map(foto.partidos);
@@ -57,6 +59,9 @@ async function refrescar(deportes: DeportePick[]) {
   foto = { partidos, hora: bien ? Date.now() : foto.hora, error: !bien };
   pidiendo = false;
   oyentes.forEach((f) => f());
+  const quedan = pendientes.filter((d) => !deportes.includes(d));
+  pendientes = [];
+  void refrescar(quedan);
 }
 const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; };
 export const DEPORTES_VIVO = Object.keys(RUTA) as DeportePick[];

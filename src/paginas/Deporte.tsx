@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { NavLink, Navigate, useParams } from "react-router-dom";
+import { MarcadoresDe } from "../Marcadores";
 import { Cabezal } from "../Piezas";
 import { PaginaCollege } from "./College";
 import { Futbol } from "./Futbol";
@@ -33,6 +34,7 @@ export function PaginaDeporte() {
     <>
       <Cabezal><h1>{titulo}</h1>
       {vistas.length > 1 && <nav className="pestanas vistas" aria-label={`Secciones de ${titulo}`}>{vistas.map(([v, t]) => <NavLink key={v} to={`/${deporte}${v && `/${v}`}`} end>{t}</NavLink>)}</nav>}</Cabezal>
+      {vista === "" && (deporte === "nba" || deporte === "futbol") && <MarcadoresDe key={`vivo-${deporte}`} deporte={deporte} />}
       <Pagina key={deporte} vista={vista} />
     </>
   );
