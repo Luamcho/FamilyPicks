@@ -1,7 +1,5 @@
-import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { deAmericana, sinMargen } from "./calculo";
-import { Casilla } from "./comunes";
-import type { DeportePick, Partido } from "./tipos";
+import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import type { DeportePick } from "./tipos";
 
 const TRAZOS = {
   futbol: <><circle cx="12" cy="12" r="9" /><path d="m12 8 3.8 2.8-1.4 4.4H9.6l-1.4-4.4zM12 8V3.2M15.8 10.8l4.6-1.4M14.4 15.2l2.7 3.9M9.6 15.2l-2.7 3.9M8.2 10.8 3.6 9.4" /></>,
@@ -12,16 +10,12 @@ const TRAZOS = {
   beisbol: <><circle cx="12" cy="12" r="9" /><path d="M6 5.3c2.7 4 2.7 9.4 0 13.4M18 5.3c-2.7 4-2.7 9.4 0 13.4M9.6 9.6l-2 .5M9.6 14.4l-2-.5M14.4 9.6l2 .5M14.4 14.4l2-.5" /></>,
   criquet: <><path d="m13.5 6.5 4 4L8 20a2.6 2.6 0 0 1-3.7 0l-.3-.3A2.6 2.6 0 0 1 4 16zM15.5 8.5 20.5 3.5" /><circle cx="18" cy="17.5" r="2.5" /></>,
   tenis: <><circle cx="12" cy="12" r="9" /><path d="M4.6 6.9c4.4.6 7.6 3.9 7.4 8.3-.1 2-.9 4-2.2 5.5M19.4 17.1c-4.4-.6-7.6-3.9-7.4-8.3.1-2 .9-4 2.2-5.5" /></>,
-  combinada: <><path d="M3.5 7h17v3.2a1.9 1.9 0 0 0 0 3.6V17h-17v-3.2a1.9 1.9 0 0 0 0-3.6zM14.5 7v2M14.5 11v2M14.5 15v2" /></>,
   directo: <><circle cx="12" cy="12" r="2.2" /><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14" /></>,
-  asistente: <path d="M20.5 11.5c0 4.1-3.8 7.5-8.5 7.5-1.2 0-2.4-.2-3.4-.6L4 20l1.2-3.7a6.9 6.9 0 0 1-1.7-4.8C3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.5zM8.5 11.5v.1M12 11.5v.1M15.5 11.5v.1" />,
+  tele: <><rect x="3" y="6.5" width="18" height="12.5" rx="2" /><path d="m8.5 3 3.5 3.5L15.5 3" /></>,
+  ver: <path d="M8 5.5v13l10.5-6.5z" />,
   picks: <path d="M4 6.5 6 8.5 9.5 5M4 16l2 2 3.5-3.5M13 7h7.5M13 16.5h7.5" />,
-  resultados: <path d="M4 20.5h16.5M7 17v-5M12 17V5M17 17V9" />,
   ayuda: <><circle cx="12" cy="12" r="9" /><path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.7c-.8.4-1.3 1-1.3 1.9M12 17v.1" /></>,
   cerrar: <path d="m6 6 12 12M18 6 6 18" />,
-  mas: <path d="M12 5v14M5 12h14" />,
-  hecho: <path d="m5 12.5 4.5 4.5L19 7.5" />,
-  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
 };
 export const DEPORTES: [DeportePick, string][] = [["futbol", "Fútbol"], ["tenis", "Tenis"], ["nfl", "NFL"], ["college", "College"], ["nba", "NBA"], ["hockey", "Hockey"]];
 export const Icono = ({ de }: { de: keyof typeof TRAZOS }) => <svg className="icono" viewBox="0 0 24 24" aria-hidden>{TRAZOS[de]}</svg>;
@@ -85,15 +79,5 @@ export function Fila({ fecha, detalle, tres, children }: { fecha: string; detall
   );
 }
 
-/** Partidos con dos resultados posibles: cuota justa de cada equipo y lo que dice el mercado. */
-export function Partidos<P extends Partido>({ lista, fuente, casa, detalle }: { lista: P[]; fuente: string; casa?: string; detalle?: (p: P) => string }) {
-  return <PorDias lista={lista}>{(p) => {
-    const c = p.mercado?.map(deAmericana), m = c && sinMargen(c);
-    const base = { partido: p.neutral ? `${p.nombres[0]} contra ${p.nombres[1]}, en campo neutral` : `${p.nombres[1]} en casa de ${p.nombres[0]}`, fuente, casa: p.casa ?? casa };
-    return (
-      <Fila key={p.id} fecha={p.fecha} detalle={detalle?.(p)}>
-        {p.nombres.map((n, i) => <Casilla key={i} {...base} id={`${p.id}-${i + 1}`} signo={n} seleccion={`Gana ${n}`} p={p.p[i]} cuota={c?.[i]} mercado={m?.[i]} />)}
-      </Fila>
-    );
-  }}</PorDias>;
-}
+/** Diez luces: las encendidas son las veces que se espera acertar de cada diez. */
+export const Nivel = ({ p }: { p: number }) => <i className="nivel" aria-hidden style={{ "--n": Math.round(p * 10) } as CSSProperties} />;

@@ -4,9 +4,6 @@ export interface Footy { actualizado: string; prueba: boolean; temporada: string
 export type Deporte = "futbol" | "nfl" | "college" | "nba" | "hockey";
 /** Partido con dos resultados posibles. El mercado va en cuota americana: [local, visitante]. */
 export interface Partido { id: string; fecha: string; local: string; visitante: string; nombres: [string, string]; p: [number, number]; mercado: [number, number] | null; casa?: string; neutral?: boolean }
-/** Pronóstico contra resultado. p: gana el local; g: [local, visitante]; c: cuota del favorito; d: apuntado por la web antes de empezar. */
-export interface Pasado { id: string; f: string; l: string; v: string; p: number; g: [number, number] | null; c?: number; d?: 1 }
-export interface Pasados { actualizado: string; nombres: Record<string, string>; partidos: Pasado[] }
 export interface Nfl {
   actualizado: string;
   partidos: (Omit<Partido, "nombres"> & { semana: number; total: number | null })[];
@@ -29,11 +26,11 @@ export type DeportePick = Deporte | "tenis";
 export interface Juego {
   id: string; espn: string; dep: DeportePick; liga: string; fecha: string; l: string; v: string; esc?: (string | null)[]; detalle?: string; neutral?: boolean;
   p: number[]; g?: [number, number]; sets?: number; q?: Record<string, number>; casa?: string; forma?: [string, string]; elo?: [number, number];
+  /** Solo con cuotas en directo. abre: cuota de apertura; antes: la del archivo diario; fijo: el pick publicado, que no baila con cada cambio. */
+  abre?: Record<string, number>; antes?: Record<string, number>; fijo?: string;
   dicen: { mercado?: number[]; modelo?: number[]; clubelo?: number[] };
 }
 export interface Pronosticos { actualizado: string; juegos: Juego[] }
-/** Un pick terminado o apuntado. c: código de apuesta; g: marcador (en tenis, sets); q: cuota real; d: apuntado antes de empezar. */
-export interface FilaHistorial { id: string; f: string; lg: string; l: string; v: string; c: string; p: number; g: [number, number] | null; q?: number; d?: 1 }
 export interface Medida { nombre: string; n: number; ok: number; prev: number; nq: number; saldo: number | null }
 export interface ResumenDeporte extends Omit<Medida, "nombre"> {
   brier: number; logloss: number; racha: { ok: boolean; n: number; mejor: number }; luces: string;
@@ -46,6 +43,3 @@ export interface Pick {
   lado: 1 | 2; equipo: string; fuente: string; tipo: "gana" | "doble"; p: number; cuota?: number; casa?: string; neutral?: boolean;
 }
 export interface Picks { actualizado: string; picks: Pick[]; historial: (Pick & { acierto: boolean | null; goles?: [number, number] })[] }
-
-/** Una casilla marcada: lo que se pasa al boleto. */
-export interface Marca { id: string; signo: string; seleccion: string; partido: string; p: number; cuota?: number; casa?: string; fuente: string }

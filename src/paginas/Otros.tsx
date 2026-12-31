@@ -36,7 +36,7 @@ export function PaginaCriquet({ vista }: { vista: string }) {
         ]} />
       </> : <>
         <p className="entrada">Elige dos selecciones para ver la cuota justa. No cuenta el campo ni las alineaciones.</p>
-        <Enfrentar neutral equipos={datos.equipos} fuente="Elo propio con datos de Cricsheet" calcular={(a, b) => ({
+        <Enfrentar neutral equipos={datos.equipos} calcular={(a, b) => ({
           p: elo(a.elo, b.elo), detalle: `Entre estas selecciones, el favorito de este Elo ganó el ${num(datos.acierto, 1)} % de ${num(datos.medidos)} partidos.`,
         })} />
       </>}

@@ -13,16 +13,6 @@ export function sinMargen(cuotas: number[]): number[] {
   return inv.map((x) => x / suma);
 }
 
-/** Acepta 2.10, 2,10, +110 y -150. Devuelve la cuota decimal, o null si no es válida. */
-export function leerCuota(texto: string): number | null {
-  const t = texto.trim().replace(",", ".").replace("−", "-");
-  if (!/^[+-]?\d+(\.\d+)?$/.test(t)) return null;
-  const n = Number(t);
-  if (/^[+-]/.test(t)) return Math.abs(n) >= 100 ? deAmericana(n) : null;
-  if (n >= 100) return deAmericana(n);
-  return n > 1 ? n : null;
-}
-
 export function verCuota(d: number, f: Formato): string {
   if (!Number.isFinite(d) || d <= 1) return "–";
   if (f === "decimal") return d.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
@@ -73,12 +63,19 @@ export function college(fpi: number, mercado?: number | null) {
   return 1 / (1 + Math.exp(-(mercado ? 0.85 * z(mercado) + 0.15 * z(fpi) : 0.92 * z(fpi))));
 }
 
+/** La misma mezcla cuando se mueven las cuotas: despeja el FPI del pronóstico anterior y pone el mercado de ahora. */
+export function collegeDeNuevo(p: number, antes: number | undefined, ahora: number) {
+  const z = (x: number) => Math.log(x / (1 - x)), fpi = antes ? (z(p) - 0.85 * z(antes)) / 0.15 : z(p) / 0.92;
+  return 1 / (1 + Math.exp(-(0.85 * z(ahora) + 0.15 * fpi)));
+}
+
 export const elo = (a: number, b: number) => 1 / (1 + 10 ** ((b - a) / 400));
 
 /* ---------- Mercados de un partido ---------- */
 export type Familia = "ganador" | "doble" | "goles" | "handicap" | "sets";
 /** cod: 1, X, 2, 1X, X2, 12, +2.5, -2.5, AM (ambos marcan), NM, H1+5.5 (local con 5,5 de ventaja), S2 (el visitante gana algún set). */
-export interface Opcion { cod: string; familia: Familia; p: number; cuota?: number }
+/** cuota es la real; aprox, la estimada con las demás cuotas del partido cuando esa apuesta no está publicada. */
+export interface Opcion { cod: string; familia: Familia; p: number; cuota?: number; aprox?: number }
 
 const RHO = -0.05; // corrección de Dixon y Coles: los 0-0 y 1-1 salen algo más de lo que dice Poisson
 /** Tabla de marcadores a partir de los goles esperados de cada equipo: m[i][j] es la probabilidad de i-j. */
@@ -155,5 +152,37 @@ export function elegir(ops: Opcion[], futbol: boolean): Opcion {
   return c.reduce((m, o) => (o.p > m.p ? o : m));
 }
 
-/** Parte del dinero que propone Kelly para una apuesta; 0 si no hay ventaja. */
-export const kelly = (p: number, cuota: number) => Math.max(0, valor(p, cuota) / (cuota - 1));
+/* ---------- Cuotas de ESPN ---------- */
+interface Precio { odds?: string | number; line?: string | number }
+interface Lado { open?: Precio; close?: Precio; live?: Precio }
+export interface OddsEspn {
+  provider?: { name?: string; displayName?: string }; drawOdds?: { moneyLine?: number };
+  moneyline?: { home?: Lado; draw?: Lado; away?: Lado }; total?: { over?: Lado; under?: Lado }; pointSpread?: { home?: Lado; away?: Lado };
+}
+/** De la cuota americana de ESPN («+120», «EVEN», «OFF») a decimal. */
+export const decimalDe = (a?: string | number): number | undefined => { const v = a === "EVEN" ? 100 : Number(a); return Math.abs(v) >= 100 ? Number(deAmericana(v).toFixed(3)) : undefined; };
+
+/** Cuotas decimales por código de apuesta, y los goles esperados que hay detrás ya sin margen. */
+export function mercadoFutbol({ c1, cx, c2, linea, mas, menos, ventaja, h1, h2 }: { c1?: number; cx?: number; c2?: number; linea: number; mas?: number; menos?: number; ventaja: number; h1?: number; h2?: number }) {
+  if (!c1 || !cx || !c2) return null;
+  const suma = 1 / c1 + 1 / cx + 1 / c2;
+  if (suma < 1 || suma > 1.25) return null; // cuotas a medio publicar
+  const q: Record<string, number> = { 1: c1, X: cx, 2: c2 }, goles = mas && menos && linea % 1 === 0.5;
+  if (goles) { q[`+${linea}`] = mas; q[`-${linea}`] = menos; }
+  // Medio gol de ventaja es lo mismo que «gana o empata».
+  if (ventaja === 0.5 && h1) q["1X"] = h1;
+  if (ventaja === -0.5 && h2) q.X2 = h2;
+  const p = sinMargen([c1, cx, c2]);
+  return { q, g: goles ? golesDeCuotas(p, linea, sinMargen([mas, menos])[0]) : golesDeCuotas(p) };
+}
+/** Lee las cuotas de ESPN: las de ahora (close) o las de apertura (open). */
+export function cuotasDe(o: OddsEspn, futbol: boolean, cual: "close" | "open" = "close"): { q: Record<string, number>; g?: [number, number]; casa?: string } | null {
+  const x = (l?: Lado) => (cual === "open" ? l?.open : { odds: l?.close?.odds ?? l?.open?.odds, line: l?.close?.line ?? l?.open?.line });
+  const v = (l?: Lado) => decimalDe(x(l)?.odds), linea = (l?: Lado) => Number(String(x(l)?.line ?? "").replace(/^[ou]/, "")), casa = o.provider?.displayName ?? o.provider?.name;
+  const c1 = v(o.moneyline?.home), c2 = v(o.moneyline?.away);
+  if (!futbol) return c1 && c2 ? { q: { 1: c1, 2: c2 }, casa } : null;
+  const m = mercadoFutbol({ c1, cx: v(o.moneyline?.draw) ?? (cual === "close" ? decimalDe(o.drawOdds?.moneyLine) : undefined), c2, linea: linea(o.total?.over), mas: v(o.total?.over), menos: v(o.total?.under), ventaja: linea(o.pointSpread?.home), h1: v(o.pointSpread?.home), h2: v(o.pointSpread?.away) });
+  return m && { ...m, casa };
+}
+/** Lo que pagaría una apuesta de fútbol sin cuota publicada, con el mismo margen que la casa cobra en el 1X2 de ese partido. */
+export const aproximada = (p: number, q: Record<string, number>) => Math.max(1.01, 1 / (p * (1 / q["1"] + 1 / q.X + 1 / q["2"])));

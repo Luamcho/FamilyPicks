@@ -28,11 +28,11 @@ export function Ayuda() {
   return (
     <>
       <Cabezal><h1>Cómo funciona</h1>
-      <p className="entrada">Una apuesta solo compensa si te pagan más de lo que vale. Esta web te dice cuánto vale.</p></Cabezal>
+      <p className="entrada">Cada partido trae su pick, la probabilidad de que salga y la cuota a la que se paga ahora.</p></Cabezal>
       <ol className="pasos">
         <li><h2>Mira la probabilidad</h2><p>Es lo que se espera que pase si el partido se jugara muchas veces. Un 80 % quiere decir que, de cada 10 partidos así, se ganan 8 y se pierden 2.</p></li>
-        <li><h2>Mira la cuota mínima</h2><p>Es 1 dividido entre la probabilidad. Con un 80 % son 1,25: si te pagan justo eso, a la larga ni ganas ni pierdes.</p></li>
-        <li><h2>Compárala con tu casa</h2><p>Si te paga 1,30 o más, compensa. Si te paga 1,15, no, aunque lo normal sea acertar.</p></li>
+        <li><h2>Mira la cuota</h2><p>Es lo que se paga ahora por cada unidad apostada. Cambia hasta que empieza el partido, y aquí se actualiza sola.</p></li>
+        <li><h2>Mira desde cuánto compensa</h2><p>Ya viene calculado al lado. Si tu casa paga menos que esa cifra, a la larga se pierde dinero, aunque lo normal sea acertar.</p></li>
       </ol>
 
       <section><h2>Qué significa cada aviso</h2>
@@ -41,7 +41,7 @@ export function Ayuda() {
           <div><dt><span className="sello">Sin ventaja</span></dt><dd>Paga más o menos lo justo. La diferencia es menor que el error del cálculo.</dd></div>
           <div><dt><span className="sello mal">No compensa</span></dt><dd>Paga menos de lo justo: a la larga perderías dinero.</dd></div>
           <div><dt><span className="sello ojo">Mira las bajas</span></dt><dd>El mercado paga más de lo que dice el cálculo. Suele haber un motivo que el cálculo no ve, como una lesión o un descanso.</dd></div>
-          <div><dt><span className="sello">Mírala en tu casa</span></dt><dd>No hay una cuota de referencia para esa apuesta: compara la mínima con la de tu casa.</dd></div>
+          <div><dt><span className="sello">Aún sin cuota</span></dt><dd>Todavía no la han publicado. En NBA y hockey suele salir uno o dos días antes.</dd></div>
         </dl>
       </section>
 
@@ -56,15 +56,16 @@ export function Ayuda() {
         </dl>
       </section>
 
-      <section><h2>Cuánto apostar</h2>
-        <p className="texto">Cada análisis tiene una calculadora con el método de Kelly: cuanta más ventaja, más parte de tu dinero. Propone un cuarto de lo que sale, porque entero es muy arriesgado. Si no hay ventaja, la respuesta es no apostar. En una combinada, los márgenes de la casa se multiplican: casi siempre sale peor que apostar por separado.</p>
+      <section><h2>Cómo se mueven las cuotas</h2>
+        <p className="texto">Son las de DraftKings, que publica ESPN. Con la página abierta se revisan solas: cada 2 minutos las de los partidos de hoy y mañana, y cada 10 las demás. ▲ quiere decir que ahora paga más que al abrir; ▼, que paga menos. En fútbol y college también se recalcula la probabilidad con cada cambio, y el pick se mantiene mientras siga por encima del 65 %.</p>
+        <p className="texto">Las que llevan ≈ son aproximadas: ESPN no publica todas las apuestas (por ejemplo, «más de 1,5 goles»), así que se estiman con las del mismo partido. El tenis no tiene cuotas.</p>
       </section>
 
       <section><h2>Qué no puede hacer</h2>
-        <p className="texto">Ningún pick es seguro. En tenis, NBA y hockey el cálculo no conoce lesiones, descansos ni alineaciones. En fútbol, NFL y college solo las nota si ya han movido las cuotas. Y acertar mucho no es ganar dinero: en <Link to="/resultados">Resultados</Link> tienes lo que habría pasado en los últimos 12 meses, con los fallos incluidos.</p>
+        <p className="texto">Ningún pick es seguro. En tenis, NBA y hockey el cálculo no conoce lesiones, descansos ni alineaciones. En fútbol, NFL y college solo las nota si ya han movido las cuotas. Y acertar mucho no es ganar dinero: en <Link to="/">Pronósticos</Link>, arriba del todo, tienes el acierto y el saldo de los últimos 12 meses, con los fallos incluidos.</p>
       </section>
 
-      <section><h2>De dónde salen los datos</h2><p className="texto">Los pronósticos se renuevan solos dos veces al día, y los marcadores, cada 45 segundos mientras miras la página.</p><Lista f={DENTRO} /></section>
+      <section><h2>De dónde salen los datos</h2><p className="texto">Los pronósticos se renuevan solos dos veces al día; las cuotas y los marcadores, mientras miras la página.</p><Lista f={DENTRO} /></section>
       <section><h2>Otras webs útiles</h2><p className="texto">Sus datos no se copian aquí porque lo impiden, son de pago o no dan una descarga abierta.</p><Lista f={FUERA} /></section>
     </>
   );

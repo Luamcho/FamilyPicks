@@ -1,14 +1,14 @@
 // Une todos los deportes en public/data/pronosticos.json, apunta cada pick en public/data/historial/<deporte>-AAAA-MM.json
 // antes de que empiece el partido, rellena el resultado al acabar y resume los últimos 12 meses en resumen.json.
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { MINIMO, acierta, deAmericana, elegir, golesDeCuotas, opcionesFutbol, opcionesTenis, p1x2, sinMargen } from "../src/calculo.ts";
+import { MINIMO, acierta, cuotasDe, decimalDe as dec, elegir, opcionesFutbol, opcionesTenis, p1x2, sinMargen } from "../src/calculo.ts";
 import { UN_ANO, diaEste } from "./comun.mjs";
 import { LIGAS, aprenderFutbol, aprenderTenis, guardarEstado, predecirFutbol, predecirTenis } from "./modelos.mjs";
 
 const DIA = 864e5, API = "https://site.api.espn.com/apis/site/v2/sports";
 export const DATOS = new URL("../public/data/", import.meta.url), HISTORIAL = new URL("historial/", DATOS), ESTADO = new URL("estado/", import.meta.url);
 export const leer = (u) => readFile(u, "utf8").then(JSON.parse);
-const r4 = (x) => +x.toFixed(4), dec = (a) => { const v = a === "EVEN" ? 100 : +a; return Math.abs(v) >= 100 ? +deAmericana(v).toFixed(3) : undefined; };
+const r4 = (x) => +x.toFixed(4);
 const escudo = (u) => u?.split("/teamlogos/")[1];
 
 /* ---------- Lectura de ESPN ---------- */
@@ -19,26 +19,6 @@ export function leerFutbol(e) {
   return { id: e.id, f: new Date(e.date).toISOString(), lg, h: h.team.id, a: a.team.id, l: h.team.displayName, v: a.team.displayName, esc: [escudo(h.team.logo), escudo(a.team.logo)], neutral: !!c.neutralSite,
     // Solo cuenta lo que acaba en los 90 minutos: con prórroga, el marcador de ESPN no sirve para liquidar.
     previo: s.state === "pre" && s.name === "STATUS_SCHEDULED", g: s.name === "STATUS_FULL_TIME" ? [+h.score, +a.score] : null, odds: c.odds?.find((o) => o?.moneyline) };
-}
-/** Cuotas decimales por código de apuesta, y la probabilidad del mercado ya sin margen. */
-export function mercadoFutbol({ c1, cx, c2, linea, mas, menos, ventaja, h1, h2 }) {
-  if (!c1 || !cx || !c2) return null;
-  const suma = 1 / c1 + 1 / cx + 1 / c2;
-  if (suma < 1 || suma > 1.25) return null; // cuotas a medio publicar
-  const q = { 1: c1, X: cx, 2: c2 }, goles = mas && menos && linea % 1 === 0.5;
-  if (goles) { q[`+${linea}`] = mas; q[`-${linea}`] = menos; }
-  // Medio gol de ventaja es lo mismo que «gana o empata».
-  if (ventaja === 0.5 && h1) q["1X"] = h1;
-  if (ventaja === -0.5 && h2) q.X2 = h2;
-  const g = golesDeCuotas(sinMargen([c1, cx, c2]), ...(goles ? [linea, sinMargen([mas, menos])[0]] : []));
-  return { q, g };
-}
-function cuotasDe(o) {
-  if (!o) return null;
-  const v = (x) => dec(x?.close?.odds ?? x?.open?.odds), linea = (x) => +String(x?.close?.line ?? x?.open?.line ?? "").replace(/^[ou]/, "");
-  const m = mercadoFutbol({ c1: v(o.moneyline?.home), cx: v(o.moneyline?.draw) ?? dec(o.drawOdds?.moneyLine), c2: v(o.moneyline?.away), linea: linea(o.total?.over), mas: v(o.total?.over), menos: v(o.total?.under),
-    ventaja: linea(o.pointSpread?.home), h1: v(o.pointSpread?.home), h2: v(o.pointSpread?.away) });
-  return m && { ...m, casa: o.provider?.displayName ?? o.provider?.name };
 }
 export function leerTenis(j) {
   return (j.events ?? []).flatMap((e) => (e.groupings ?? []).flatMap((gr) => (!/^(mens|womens)-singles$/.test(gr.grouping.slug) ? [] : gr.competitions.flatMap((c) => {
@@ -100,7 +80,7 @@ async function futbol(pedir, hoy, historial) {
   const juegos = [];
   for (const m of partidos) {
     if (!m.previo || new Date(m.f) <= hoy) continue;
-    const pred = predecirFutbol(e, m), merc = cuotasDe(m.odds), r = pronosticoFutbol(pred, merc);
+    const pred = predecirFutbol(e, m), merc = m.odds && cuotasDe(m.odds, true), r = pronosticoFutbol(pred, merc);
     if (!r) continue;
     const ce = elo.find((x) => new Date(x.fecha).getTime() === new Date(m.f).getTime() && parecidos(x.local, m.l) && parecidos(x.visitante, m.v));
     juegos.push({ id: `futbol-${m.id}`, espn: m.id, dep: "futbol", liga: LIGAS[m.lg], fecha: m.f, l: m.l, v: m.v, esc: m.esc, g: r.g.map(r4), p: p1x2(...r.g).map(r4),

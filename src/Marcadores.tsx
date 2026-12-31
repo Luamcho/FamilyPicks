@@ -1,20 +1,21 @@
 import { Link } from "react-router-dom";
-import { useDatos } from "./comunes";
-import { enlaceEspn, useDirecto, type EnDirecto } from "./directo";
+import { usePronosticos } from "./cuotas";
+import { useDirecto, type EnDirecto } from "./directo";
 import { DEPORTES, Icono } from "./Piezas";
 import { Analizar, Equipos, Fase } from "./Tarjetas";
-import type { DeportePick, Pronosticos } from "./tipos";
+import type { DeportePick } from "./tipos";
 
 const TOPE = 8, NOMBRE = Object.fromEntries(DEPORTES) as Record<DeportePick, string>;
-/** Partidos en juego de unos deportes, con su marcador. Primero los que tienen pronóstico. */
-export function Marcadores({ deportes, directo }: { deportes: DeportePick[]; directo: ReturnType<typeof useDirecto> }) {
-  const { datos } = useDatos<Pronosticos>("pronosticos"), juegos = new Map(datos?.juegos.map((j) => [j.id, j]));
+/** Partidos en juego de unos deportes, con su marcador. Primero los que tienen pronóstico. En la portada solo salen los deportes con algo en juego. */
+export function Marcadores({ deportes, directo, portada }: { portada?: boolean; deportes: DeportePick[]; directo: ReturnType<typeof useDirecto> }) {
+  const { datos } = usePronosticos(), juegos = new Map(datos?.juegos.map((j) => [j.id, j]));
   if (!directo.hora) return <p className="nota en-juego" role="status">{directo.error ? "ESPN no responde ahora: los marcadores volverán en cuanto conteste." : "Buscando partidos en juego…"}</p>;
   const vivos = (d: DeportePick) => [...directo.partidos.values()].filter((x) => x.dep === d && x.estado === "vivo").sort((a, b) => Number(juegos.has(b.id)) - Number(juegos.has(a.id)) || a.fecha.localeCompare(b.fecha));
-  const grupos = deportes.map((d) => ({ d, xs: vivos(d) }));
+  const todos = deportes.map((d) => ({ d, xs: vivos(d) })), grupos = portada ? todos.filter((g) => g.xs.length > 0) : todos;
+  if (!grupos.length) return <p className="nota en-juego">Ahora mismo no se juega ningún partido.</p>;
   const tarjeta = (x: EnDirecto) => {
     const j = juegos.get(x.id), dentro = <><div className="ficha-cab"><Fase e={{ fase: "vivo", reloj: x.reloj }} fecha={x.fecha} />{x.dep === "futbol" && <span className="meta">{j?.liga || x.liga}</span>}</div><Equipos j={{ l: x.l, v: x.v, esc: x.esc.map((e) => e ?? null) }} g={x.g} /></>;
-    return <li key={x.id}>{j ? <Analizar j={j} clase="marcador">{dentro}</Analizar> : <a className="marcador" href={x.enlace ?? enlaceEspn(x.dep, x.espn)} target="_blank" rel="noreferrer">{dentro}</a>}</li>;
+    return <li key={x.id}><Analizar j={x} clase="marcador">{dentro}</Analizar></li>;
   };
   return (
     <section className="en-juego" aria-label="Partidos en juego">

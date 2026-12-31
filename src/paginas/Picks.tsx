@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { MINIMO, justa, verCuota, type Opcion } from "../calculo";
-import { Espera, llano, num, pct, signo, useBoleto, useDatos } from "../comunes";
+import { MINIMO, verCuota, type Opcion } from "../calculo";
+import { Espera, llano, num, pct, signo, useFormato, useDatos } from "../comunes";
+import { usePronosticos } from "../cuotas";
 import { useDirecto } from "../directo";
 import { enMarcha, estadoDe, firme, mismoDia, opcionesDe, partidoDe, pickDe, seguro, texto } from "../juegos";
 import { Marcadores } from "../Marcadores";
+import { NotaCuotas } from "../PartidosDe";
 import { Cabezal, DEPORTES, Luces, Segmentos } from "../Piezas";
 import { Analizar, FichaJuego, FilaJuego } from "../Tarjetas";
-import type { DeportePick, Juego, Pronosticos, Resumen } from "../tipos";
+import type { DeportePick, Juego, Resumen } from "../tipos";
 
 type Cuando = "proximos" | "hoy" | "manana" | "vivo" | "seguros";
 type Mercado = "mejor" | "ganador" | "doble" | "goles" | "handicap" | "sets";
@@ -15,7 +17,7 @@ type Vista = "lista" | "cuadricula" | "grafico";
 const MERCADOS: [Mercado, string][] = [["mejor", "El mejor pick"], ["ganador", "Quién gana"], ["doble", "Gana o empata"], ["goles", "Goles"], ["handicap", "Hándicap"], ["sets", "Gana algún set"]];
 const PAGINA = 30;
 /** Deportes con marcador en directo arriba de la portada. */
-const EN_PORTADA: DeportePick[] = ["nba", "futbol"];
+const EN_PORTADA: DeportePick[] = ["nba", "hockey", "nfl", "college", "futbol"];
 
 /** La apuesta que se enseña de un partido según el mercado elegido. */
 function deMercado(j: Juego, m: Mercado): Opcion | null {
@@ -24,7 +26,7 @@ function deMercado(j: Juego, m: Mercado): Opcion | null {
 }
 
 export function PaginaPicks() {
-  const { datos, error } = useDatos<Pronosticos>("pronosticos");
+  const { datos, error, hora } = usePronosticos();
   const [deporte, setDeporte] = useState<DeportePick | "todos">("todos");
   const [cuando, setCuando] = useState<Cuando>("proximos");
   const [mercado, setMercado] = useState<Mercado>("mejor");
@@ -34,7 +36,7 @@ export function PaginaPicks() {
   const [cuantos, setCuantos] = useState(PAGINA);
   const directo = useDirecto(useMemo(() => [...new Set([...EN_PORTADA, ...enMarcha(datos?.juegos ?? [])])], [datos]));
   const cabecera = <Cabezal><h1>Pronósticos</h1>
-    <p className="entrada">Lo más probable de cada partido y qué cuota hace falta para que compense.</p><Marcador /></Cabezal>;
+    <p className="entrada">Lo más probable de cada partido y la cuota a la que se paga ahora.</p><Marcador /></Cabezal>;
   if (!datos) return <>{cabecera}<Espera error={error} /></>;
 
   const q = llano(busca);
@@ -48,7 +50,7 @@ export function PaginaPicks() {
   return (
     <>
       {cabecera}
-      <Marcadores deportes={EN_PORTADA} directo={directo} />
+      <Marcadores deportes={EN_PORTADA} directo={directo} portada />
       <Segmentos nombre="Deporte" clase="pestanas" valor={deporte} elegir={(d) => cambiar(() => { setDeporte(d); if (mercado !== "ganador") setMercado("mejor"); })}
         opciones={[["todos", <>Todos <small>{enFecha.length}</small></>], ...DEPORTES.map(([d, t]): [DeportePick, React.ReactNode] => [d, <>{t} <small>{enFecha.filter((x) => x.j.dep === d).length}</small></>])]} />
       <div className="barra">
@@ -66,13 +68,14 @@ export function PaginaPicks() {
 
       <section aria-label="Partidos">
         {vista === "lista" && lista.length > 0 && <div className="tablero">
-          <div className="juego-cab" aria-hidden><span>Hora</span><span>Partido</span><span>Pick y probabilidad</span><span>Cuota mínima</span><span>Mercado</span></div>
+          <div className="juego-cab" aria-hidden><span>Hora</span><span>Partido</span><span>Pick y probabilidad</span><span>Cuota</span><span>Compensa desde</span></div>
           {lista.map((x) => <FilaJuego key={x.j.id} j={x.j} o={x.o} vivo={x.vivo} />)}</div>}
         {vista === "cuadricula" && <div className="fichas">{lista.map((x) => <FichaJuego key={x.j.id} j={x.j} o={x.o} vivo={x.vivo} />)}</div>}
         {vista === "grafico" && lista.length > 0 && <Grafico lista={lista} />}
         {vistos.length === 0 && <p className="aviso info">{q ? `Nada coincide con «${busca}».` : cuando === "vivo" ? "Ahora mismo no hay ningún partido con pronóstico en juego." : deporte === "tenis" ? "Todavía no hay partidos de tenis con rivales decididos. Aparecen en cuanto se publica el cuadro del torneo." : "No hay partidos con estos filtros. Prueba con otro deporte u otra fecha."}</p>}
         {vistos.length > lista.length && <button type="button" className="secundario ver-mas" onClick={() => setCuantos(cuantos + PAGINA)}>Ver más ({num(vistos.length - lista.length)})</button>}
-        <p className="origen">Actualizado el {new Date(datos.actualizado).toLocaleString("es-ES", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. Los marcadores se renuevan solos. <Link to="/como-funciona">Cómo se calcula y de dónde salen los datos</Link></p>
+        <NotaCuotas hora={hora} />
+        <p className="origen">Pronósticos del {new Date(datos.actualizado).toLocaleString("es-ES", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. <Link to="/como-funciona">Cómo se calcula y de dónde salen los datos</Link></p>
       </section>
     </>
   );
@@ -80,12 +83,12 @@ export function PaginaPicks() {
 
 /** Probabilidad (punto) contra la que cobra el mercado (raya): si el punto queda a la derecha, la cuota paga de más. */
 function Grafico({ lista }: { lista: { j: Juego; o: Opcion }[] }) {
-  const { formato } = useBoleto(), izq = (p: number) => ({ left: `${Math.min(100, Math.max(0, (p - 0.4) / 0.006))}%` });
+  const formato = useFormato(), izq = (p: number) => ({ left: `${Math.min(100, Math.max(0, (p - 0.4) / 0.006))}%` });
   return (
     <div className="grafico">
       <p className="nota"><i className="real" />Probabilidad calculada <i className="previsto" />La que hace falta para no perder con la cuota del mercado</p>
       <ul>{lista.map(({ j, o }) => <li key={j.id}><Analizar j={j} clase="sutil"><b>{texto(o.cod, j.l, j.v)}</b><span>{partidoDe(j)}</span></Analizar>
-        <span className="pista" aria-hidden>{o.cuota && <i className="previsto" style={izq(1 / o.cuota)} />}<i className={firme(o) ? "real" : "real hueco"} style={izq(o.p)} /></span><strong>{pct(o.p)}</strong><span>{o.cuota ? verCuota(o.cuota, formato) : `mín. ${verCuota(justa(o.p), formato)}`}</span></li>)}</ul>
+        <span className="pista" aria-hidden>{o.cuota && <i className="previsto" style={izq(1 / o.cuota)} />}<i className={firme(o) ? "real" : "real hueco"} style={izq(o.p)} /></span><strong>{pct(o.p)}</strong><span>{o.cuota ? verCuota(o.cuota, formato) : o.aprox ? `≈${verCuota(o.aprox, formato)}` : "–"}</span></li>)}</ul>
       <div className="grafico-eje" aria-hidden><span>40 %</span><span>{pct(MINIMO)}</span><span>100 %</span></div>
     </div>
   );
@@ -107,7 +110,7 @@ function Marcador() {
         <div><dt>Saldo por 100 apostados</dt><dd>{signo(r.saldo)}</dd></div>
       </dl>
       <Luces aciertos={[...r.luces].map((x) => x === "1")} />
-      <p>Cada luz es uno de los últimos {r.luces.length} picks terminados: encendida acertó, apagada falló. El saldo solo cuenta los {num(r.nq)} que tenían cuota real. <Link to="/resultados">Ver resultados</Link></p>
+      <p>Cada luz es uno de los últimos {r.luces.length} picks terminados: encendida acertó, apagada falló. El saldo solo cuenta los {num(r.nq)} que tenían cuota real.</p>
     </div>
   );
 }

@@ -22,8 +22,6 @@ export const SECCIONES: Record<Id, Seccion> = {
   criquet: { nombre: "Críquet", titulo: "Críquet T20", Pagina: PaginaCriquet, vistas: [["", "Comparar"], ["ranking", "Ranking"]] },
 };
 export const esDeporte = (x: string | undefined): x is Id => !!x && Object.keys(SECCIONES).includes(x);
-/** La calculadora solo acompaña a las vistas con casillas que marcar. */
-export const conCalculadora = (id: string, vista = "") => (esDeporte(id) && id !== "beisbol" && (vista === "" || vista === "comparar"));
 
 export function PaginaDeporte() {
   const { deporte, vista = "" } = useParams();
@@ -34,7 +32,7 @@ export function PaginaDeporte() {
     <>
       <Cabezal><h1>{titulo}</h1>
       {vistas.length > 1 && <nav className="pestanas vistas" aria-label={`Secciones de ${titulo}`}>{vistas.map(([v, t]) => <NavLink key={v} to={`/${deporte}${v && `/${v}`}`} end>{t}</NavLink>)}</nav>}</Cabezal>
-      {vista === "" && (deporte === "nba" || deporte === "futbol") && <MarcadoresDe key={`vivo-${deporte}`} deporte={deporte} />}
+      {vista === "" && deporte !== "beisbol" && deporte !== "criquet" && <MarcadoresDe key={`vivo-${deporte}`} deporte={deporte} />}
       <Pagina key={deporte} vista={vista} />
     </>
   );

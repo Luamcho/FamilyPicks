@@ -1,10 +1,9 @@
-import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { justa, verCuota, type Formato } from "./calculo";
-import type { Marca } from "./tipos";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Formato } from "./calculo";
 
-interface Ctx { marca: Marca | null; marcar: (m: Marca | null) => void; formato: Formato }
-export const Contexto = createContext<Ctx>({ marca: null, marcar: () => {}, formato: "decimal" });
-export const useBoleto = () => useContext(Contexto);
+/** Cómo se escriben las cuotas: 2,10 o +110. */
+export const FormatoCuota = createContext<Formato>("decimal");
+export const useFormato = () => useContext(FormatoCuota);
 
 const cache = new Map<string, unknown>();
 export function useDatos<T>(archivo: string): { datos: T | null; error: boolean } {
@@ -22,20 +21,6 @@ export function useDatos<T>(archivo: string): { datos: T | null; error: boolean 
   return { datos, error };
 }
 
-/** Varios archivos a la vez; datos es null hasta que están todos, en el mismo orden. */
-export function useVarios(archivos: string[]): { datos: unknown[] | null; error: boolean } {
-  const [, avisar] = useState(0), [fallo, setFallo] = useState(""), clave = archivos.join();
-  useEffect(() => {
-    let vivo = true;
-    const faltan = clave ? clave.split(",").filter((a) => !cache.has(a)) : [];
-    if (!faltan.length) return;
-    Promise.all(faltan.map(async (a) => { const r = await fetch(`/data/${a}.json`); if (!r.ok) throw new Error(); cache.set(a, await r.json()); }))
-      .then(() => vivo && avisar((n) => n + 1)).catch(() => vivo && setFallo(clave));
-    return () => { vivo = false; };
-  }, [clave]);
-  return { datos: archivos.every((a) => cache.has(a)) ? archivos.map((a) => cache.get(a)) : null, error: !!clave && fallo === clave };
-}
-
 export function Espera({ error }: { error: boolean }) {
   if (error) return <div className="aviso" role="status"><p>No se han podido cargar los datos. Comprueba tu conexión y vuelve a intentarlo.</p><button type="button" className="secundario" onClick={() => window.location.reload()}>Volver a intentar</button></div>;
   return <div className="espera" role="status"><span className="oculto">Cargando datos…</span>{Array.from({ length: 5 }, (_, i) => <i key={i} />)}</div>;
@@ -50,21 +35,6 @@ export function Origen({ nombre, url, actualizado, children }: { nombre: string;
       {horas > 36 && <strong>Tienen más de un día. </strong>}
       {children}
     </p>
-  );
-}
-
-/** Un resultado posible: quién gana, su cuota justa y su probabilidad. Al marcarla pasa a la calculadora. */
-export function Casilla({ mercado, ...m }: Marca & { mercado?: number }) {
-  const { marca, marcar, formato } = useBoleto();
-  const activa = marca?.id === m.id;
-  return (
-    <button type="button" className="casilla" aria-pressed={activa} onClick={() => marcar(activa ? null : m)}
-      aria-label={`${m.signo}: cuota justa ${verCuota(justa(m.p), formato)}, probabilidad ${pct(m.p)}${mercado ? `, el mercado dice ${pct(mercado)}` : ""}`}>
-      <span className="signo">{m.signo}</span>
-      <span className="cuota">{verCuota(justa(m.p), formato)}</span>
-      <span className="prob">{pct(m.p)}{mercado != null && <em>mercado {pct(mercado)}</em>}</span>
-      <i className="nivel" style={{ "--n": Math.round(m.p * 10) } as CSSProperties} />
-    </button>
   );
 }
 

@@ -1,21 +1,25 @@
-import { MINIMO, SEGURO, acierta, elegir, opcionesDos, opcionesFutbol, opcionesTenis, valor, type Opcion } from "./calculo";
+import { MINIMO, SEGURO, acierta, aproximada, elegir, opcionesDos, opcionesFutbol, opcionesTenis, valor, type Opcion } from "./calculo";
 import { num, pct } from "./comunes";
 import type { EnDirecto } from "./directo";
-import type { FilaHistorial, Juego, Pasados } from "./tipos";
+import type { Juego } from "./tipos";
 
 const hechas = new WeakMap<Juego, Opcion[]>();
 /** Todas las apuestas calculadas de un partido, con la cuota real donde la hay. */
 export function opcionesDe(j: Juego): Opcion[] {
   let o = hechas.get(j);
   if (!o) {
-    o = (j.dep === "futbol" ? opcionesFutbol(...j.g!) : j.dep === "tenis" ? opcionesTenis(j.p[0], j.sets ?? 3) : opcionesDos(j.dep, j.p[0])).map((x) => ({ ...x, cuota: j.q?.[x.cod] }));
+    o = (j.dep === "futbol" ? opcionesFutbol(...j.g!) : j.dep === "tenis" ? opcionesTenis(j.p[0], j.sets ?? 3) : opcionesDos(j.dep, j.p[0])).map((x) => ({ ...x, cuota: j.q?.[x.cod], aprox: j.q && j.dep === "futbol" ? aproximada(x.p, j.q) : undefined }));
     hechas.set(j, o);
   }
   return o;
 }
 export const opcion = (j: Juego, cod: string) => opcionesDe(j).find((o) => o.cod === cod);
-export const pickDe = (j: Juego) => elegir(opcionesDe(j), j.dep === "futbol");
 export const firme = (o: Opcion) => o.p >= MINIMO;
+/** El pick publicado se mantiene mientras siga siendo claro, aunque se muevan las cuotas. */
+export function pickDe(j: Juego): Opcion {
+  const o = j.fijo && opcion(j, j.fijo);
+  return o && firme(o) ? o : elegir(opcionesDe(j), j.dep === "futbol");
+}
 export const seguro = (o: Opcion) => o.p >= SEGURO;
 
 const resultado = (o: Opcion) => o.familia === "ganador" || o.familia === "doble";
@@ -45,23 +49,20 @@ export function lectura(j: Juego): string {
   return `${inicio} ${medio}${firme(o) ? "" : " Ninguna apuesta llega al 65 %: mejor dejarlo pasar."}`;
 }
 
-/** Los deportes americanos guardan su historial con otra forma: aquí se iguala. */
-export const filasDe = (d: Pasados, liga: string, igualados = false): FilaHistorial[] => d.partidos.flatMap((x) => {
-  const p = Math.max(x.p, 1 - x.p);
-  return p < MINIMO && !igualados ? [] : [{ id: x.id, f: x.f, lg: liga, l: d.nombres[x.l] ?? x.l, v: d.nombres[x.v] ?? x.v, c: x.p >= 0.5 ? "1" : "2", p, g: x.g, q: x.c, d: x.d }];
-});
 export const hora = (f: string) => new Date(f).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 export const dia = (f: string) => new Date(f).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
 export const mismoDia = (f: string, mas = 0) => new Date(f).toDateString() === new Date(Date.now() + mas * 864e5).toDateString();
 
 /** Lo que paga el mercado frente a lo justo. Menos de un 2 % arriba o abajo está dentro del error del cálculo. */
-export function veredicto(j: Juego, o: Opcion): [clase: string, texto: string] {
-  if (!o.cuota) return ["neutro", "Mírala en tu casa"];
+export function veredicto(j: Juego, o: Opcion): [clase: string, texto: string] | null {
+  if (!o.cuota) return null;
   const ev = valor(o.p, o.cuota);
   if (ev < -0.02) return ["mal", "No compensa"];
   if (ev <= 0.02) return ["neutro", "Sin ventaja"];
   // El cálculo no sabe de bajas ni alineaciones: si la casa paga de más, suele ser por eso.
-  return j.dep === "nfl" ? ["bien", "Compensa"] : ["ojo", "Mira las bajas"];
+  // Tampoco si la cuota acaba de subir: el pronóstico es de antes del cambio.
+  const subio = !!j.antes?.[o.cod] && o.cuota > j.antes[o.cod] * 1.03;
+  return j.dep === "nfl" && !subio ? ["bien", "Compensa"] : ["ojo", "Mira las bajas"];
 }
 
 export interface Estado { fase: "previo" | "vivo" | "fin" | "otro"; reloj: string; g?: [number, number]; ok?: boolean }

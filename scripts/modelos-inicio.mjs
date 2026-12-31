@@ -6,7 +6,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { MINIMO, acierta, deAmericana, elegir, opcionesTenis } from "../src/calculo.ts";
 import { UN_ANO } from "./comun.mjs";
 import { LIGAS, aprenderFutbol, aprenderTenis, estadoVacio, guardarEstado, predecirFutbol, predecirTenis } from "./modelos.mjs";
-import { ESTADO, HISTORIAL, abrirHistorial, fila, leer, mercadoFutbol, pronosticoFutbol, resumir, DATOS } from "./pronosticos.mjs";
+import { ESTADO, HISTORIAL, abrirHistorial, fila, leer, pronosticoFutbol, resumir, DATOS } from "./pronosticos.mjs";
 
 const cache = process.argv[2] ?? "node_modules/.cache/familypicks", hoy = new Date(), desde = new Date(hoy - UN_ANO).toISOString(), DIA = 864e5;
 const API = "https://site.api.espn.com/apis/site/v2/sports";

@@ -1,6 +1,6 @@
 import { nba } from "../calculo";
 import { Espera, Origen, Tabla, num, signo, useDatos } from "../comunes";
-import { Partidos } from "../Piezas";
+import { PartidosDe } from "../PartidosDe";
 import type { Nba } from "../tipos";
 import { Enfrentar } from "./Enfrentar";
 
@@ -11,7 +11,7 @@ export function PaginaNba({ vista }: { vista: string }) {
   if (vista === "comparar") return (
     <section aria-label="Comparar equipos">
       <p className="entrada">Elige dos equipos para ver la cuota justa si jugaran hoy. No cuenta descansos ni lesiones.</p>
-      <Enfrentar equipos={datos.equipos} fuente="estimación propia con datos de PBP Stats" calcular={(a, b) => {
+      <Enfrentar equipos={datos.equipos} calcular={(a, b) => {
         const r = nba(a, b);
         return { p: r.p, detalle: `Margen esperado: ${r.margen >= 0 ? a.equipo : b.equipo} por ${num(Math.abs(r.margen), 1)} puntos, contando 2,3 por jugar en casa.` };
       }} />
@@ -31,13 +31,5 @@ export function PaginaNba({ vista }: { vista: string }) {
       {fuente}
     </section>
   );
-  const proximos = datos.partidos.filter((p) => new Date(p.fecha).getTime() > Date.now());
-  return (
-    <section aria-label="Próximos partidos">
-      <p className="entrada">Cuota justa de cada equipo; el de casa va primero. Es un cálculo propio que no sabe quién descansa ni quién está lesionado: míralo antes.</p>
-      {proximos.length === 0 && <p className="aviso info">No hay partidos de liga regular en los próximos días.</p>}
-      <Partidos lista={proximos} fuente="cálculo propio con datos de PBP Stats" />
-      <p className="origen">Partidos y cuotas de <a href="https://www.espn.com/nba/scoreboard" target="_blank" rel="noreferrer">ESPN</a>. Las cuotas suelen aparecer uno o dos días antes.</p>
-    </section>
-  );
+  return <><PartidosDe deporte="nba" vacio="No hay partidos de liga regular en los próximos días.">Las cuotas suelen salir uno o dos días antes. La probabilidad no sabe quién descansa ni quién está lesionado.</PartidosDe>{fuente}</>;
 }

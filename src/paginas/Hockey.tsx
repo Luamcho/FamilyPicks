@@ -1,6 +1,6 @@
 import { hockey } from "../calculo";
 import { Espera, Origen, Tabla, num, useDatos } from "../comunes";
-import { Partidos } from "../Piezas";
+import { PartidosDe } from "../PartidosDe";
 import type { Hockey } from "../tipos";
 import { Enfrentar } from "./Enfrentar";
 
@@ -12,7 +12,7 @@ export function PaginaHockey({ vista }: { vista: string }) {
   if (vista === "comparar") return (
     <section aria-label="Comparar equipos">
       <p className="entrada">Elige dos equipos para ver la cuota justa si jugaran hoy. No sabe qué portero juega.</p>
-      <Enfrentar equipos={datos.equipos} fuente="estimación propia con xG de MoneyPuck" calcular={(a, b) => {
+      <Enfrentar equipos={datos.equipos} calcular={(a, b) => {
         const r = hockey(a, b, media);
         return { p: r.p, detalle: `Goles esperados: ${a.equipo} ${num(r.gl, 1)}, ${b.equipo} ${num(r.gv, 1)}. Incluye prórroga y penaltis, y una pequeña ventaja por jugar en casa.` };
       }} />
@@ -33,13 +33,5 @@ export function PaginaHockey({ vista }: { vista: string }) {
       {fuente}
     </section>
   );
-  const proximos = datos.partidos.filter((p) => new Date(p.fecha).getTime() > Date.now());
-  return (
-    <section aria-label="Próximos partidos">
-      <p className="entrada">Cuota justa de cada equipo; el de casa va primero. Es un cálculo propio que no sabe qué portero juega ni quién está lesionado, y eso en hockey pesa mucho.</p>
-      {proximos.length === 0 && <p className="aviso info">No hay partidos de liga regular en los próximos días.</p>}
-      <Partidos lista={proximos} fuente="cálculo propio con datos de MoneyPuck" />
-      <p className="origen">Partidos y cuotas de <a href="https://www.espn.com/nhl/scoreboard" target="_blank" rel="noreferrer">ESPN</a>. Las cuotas suelen aparecer uno o dos días antes. En hockey casi ningún equipo pasa del 65 %, así que da pocos picks.</p>
-    </section>
-  );
+  return <><PartidosDe deporte="hockey" vacio="No hay partidos de liga regular en los próximos días.">Las cuotas suelen salir uno o dos días antes. La probabilidad no sabe qué portero juega, y eso en hockey pesa mucho.</PartidosDe>{fuente}</>;
 }
